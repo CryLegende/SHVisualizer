@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHVisualizer.SHVisualizer
 api-version: '1.21'
 author: Cry_Legende
-description: Montre aux joueurs autour les objets des établis, coffres, tables d'enchantement, spawners, bannières et jukebox, en display envoyés par paquets.
+description: Montre aux joueurs autour ce qui se passe dans les blocs, avec des display envoyés par paquets.
 softdepend:
   - OpenInv
   - PlaceholderAPI

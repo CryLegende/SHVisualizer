@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Remplace InteractionVisualizer sur SkyHand.
+Montre aux joueurs autour ce qui se passe dans les blocs, avec des display envoyés par paquets.
 
 | Bloc | Affichage |
 | --- | --- |
@@ -63,20 +63,17 @@ Utilisé sur : **Opale**.
 
 ## Dépendances
 
-- Optionnelle : `PlaceholderAPI` (`%shvisualizer_status%` vaut `enabled` ou `disabled` selon le choix du joueur, pour un
-  bouton de menu)
-- Optionnelle : `OpenInv` (un coffre ouvert en silence ne montre rien)
+- Optionnelles : `PlaceholderAPI` (`%shvisualizer_status%` vaut `enabled` ou `disabled` selon le choix du joueur, pour un
+  bouton de menu), `OpenInv` (un coffre ouvert en silence ne montre rien)
 
 ## Commandes
 
-| Commande | Description | Permission |
-|---|---|---|
-| `/visuels` | Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
-| `/shvisualizer reload` | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause. | `shvisualizer.admin.reload` |
-| `/shvisualizer info` | Affichages en cours, joueurs qui les voient, temps pris par tick et par poste, erreurs s'il y en a eu. | `shvisualizer.admin.info` |
-| `/shvisualizer on\|off <joueur>` | Remet ou coupe les affichages d'un joueur connecté : ce qu'appelle un bouton de menu. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
-
-`/interactionvisualizer` et `/iv` restent des alias de `/shvisualizer`.
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/visuels` | `/visuel` | Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
+| `/shvisualizer reload` | `/iv`, `/interactionvisualizer` | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause. | `shvisualizer.admin.reload` |
+| `/shvisualizer info` | `/iv`, `/interactionvisualizer` | Affichages en cours, joueurs qui les voient, temps pris par tick et par poste, erreurs s'il y en a eu. | `shvisualizer.admin.info` |
+| `/shvisualizer on\|off <joueur>` | `/iv`, `/interactionvisualizer` | Remet ou coupe les affichages d'un joueur connecté : ce qu'appelle un bouton de menu. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
 
 ## Permissions
 
@@ -90,6 +87,8 @@ Utilisé sur : **Opale**.
 | `shvisualizer.admin.off` | Couper les affichages d'un joueur. | `op` |
 
 ## Configuration
+
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHVisualizer/
@@ -109,3 +108,11 @@ mvn clean package
 ```
 
 Le jar est généré dans `target/`.
+
+---
+
+<div align="center">
+
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+
+</div>
