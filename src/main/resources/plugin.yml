@@ -18,9 +18,6 @@ commands:
   shvisualizer:
     description: Administration de SHVisualizer.
     usage: /<command> <reload|info|on|off> [joueur]
-    aliases:
-      - interactionvisualizer
-      - iv
 
 permissions:
   shvisualizer.visuels:
