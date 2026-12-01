@@ -1,14 +1,17 @@
 package org.Cry_Legende.sHVisualizer;
 
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,6 +20,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** La configuration livrée dans le jar se lit sans erreur ni avertissement, et dit ce qu'on attend d'elle. */
 class ReglagesTest {
+
+    /** Hors serveur, pas de registre des particules : on les cherche dans l'énumération. */
+    @BeforeAll
+    static void particulesSansServeur() {
+        Reglages.particules = nom -> {
+            String n = nom.strip().toLowerCase(Locale.ROOT);
+            n = n.startsWith("minecraft:") ? n.substring("minecraft:".length()) : n;
+            for (Particle p : Particle.values()) {
+                if (p.name().equalsIgnoreCase(n) || p.getKey().getKey().equals(n)) {
+                    return p;
+                }
+            }
+            return null;
+        };
+    }
 
     private static YamlConfiguration jar() {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(
@@ -68,7 +86,10 @@ class ReglagesTest {
         assertTrue(e.getMessage().contains("joueurs.periode"), e.getMessage());
     }
 
-    /** Ce qui ferait planter une animation en plein vol est refusé dès la lecture, en nommant la clé. */
+    /**
+     * Ce qui ferait planter une animation en plein vol est refusé dès la lecture, en nommant la clé ; une particule ou un
+     * objet que le jeu ne connaît pas (ou plus) est signalé et remplacé par celui du jar.
+     */
     @Test
     void sonEtParticuleVerifies() {
         YamlConfiguration son = new YamlConfiguration();
@@ -79,9 +100,11 @@ class ReglagesTest {
 
         YamlConfiguration particule = new YamlConfiguration();
         particule.set("tables.prise.particule", "DUST");
-        e = assertThrows(IllegalArgumentException.class, () -> Reglages.lire(particule, jar(), a -> {
-        }));
-        assertTrue(e.getMessage().contains("tables.prise.particule"), e.getMessage());
+        List<String> avertissements = new ArrayList<>();
+        Reglages r = Reglages.lire(particule, jar(), avertissements::add);
+        assertTrue(avertissements.toString().contains("tables.prise.particule"), avertissements.toString());
+        assertEquals(Reglages.lire(jar(), jar(), a -> {
+        }).tables().prise().particule(), r.tables().prise().particule());
 
         YamlConfiguration muet = new YamlConfiguration();
         muet.set("objets.vol.son", "");

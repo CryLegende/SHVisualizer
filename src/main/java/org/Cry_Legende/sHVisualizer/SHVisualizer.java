@@ -11,7 +11,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -33,11 +32,6 @@ public final class SHVisualizer extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        for (String fichier : List.of("config.yml", "messages.yml")) {
-            if (!new File(getDataFolder(), fichier).exists()) {
-                saveResource(fichier, false);
-            }
-        }
         try {
             reglages = lireReglages();
             textes = new Textes(lireTextes());
@@ -187,7 +181,8 @@ public final class SHVisualizer extends JavaPlugin {
     }
 
     private Reglages lireReglages() {
-        Reglages r = Reglages.lire(lire("config.yml"), defauts("config.yml"), getLogger()::warning);
+        // tables.blocs et conteneurs.blocs sont du contenu : les blocs d'exemple du jar n'y sont jamais ajoutés
+        Reglages r = Reglages.lire(lire("config.yml", "tables.blocs", "conteneurs.blocs"), defauts("config.yml"), getLogger()::warning);
         // ce que seul le serveur sait dire : un bloc qui n'existe pas en objet ne peut pas être montré sur une case
         if (!r.crafter().caseFermee().isItem()) {
             throw new IllegalArgumentException("« crafter.case-fermee » : « " + r.crafter().caseFermee() + " » n'est pas un objet que l'on peut tenir");
@@ -196,19 +191,20 @@ public final class SHVisualizer extends JavaPlugin {
     }
 
     private YamlConfiguration lireTextes() {
-        YamlConfiguration fichier = lire("messages.yml");
-        fichier.setDefaults(defauts("messages.yml"));
-        return fichier;
+        return lire("messages.yml");
     }
 
-    private YamlConfiguration lire(String nom) {
-        YamlConfiguration fichier = new YamlConfiguration();
+    /**
+     * Fichier du dossier du plugin, créé depuis le jar s'il manque et complété des options nouvelles du jar (rien d'autre
+     * n'y change), avec celui du jar en valeurs par défaut.
+     */
+    private YamlConfiguration lire(String nom, String... contenus) {
         try {
-            fichier.load(new File(getDataFolder(), nom));
+            return FichierConfig.charger(this, nom, contenus);
         } catch (Exception e) {
-            throw new IllegalArgumentException(nom + " illisible, " + e.getMessage());
+            String message = String.valueOf(e.getMessage());
+            throw new IllegalArgumentException(nom + " illisible, " + (message.startsWith(nom + " : ") ? message.substring(nom.length() + 3) : message));
         }
-        return fichier;
     }
 
     private YamlConfiguration defauts(String nom) {

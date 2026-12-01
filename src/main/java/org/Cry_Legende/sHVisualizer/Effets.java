@@ -83,7 +83,7 @@ final class Effets {
     }
 
     void particules(Scene s, Particle particule, double x, double y, double z, int quantite, double etalement, double vitesse, Object donnee) {
-        if (quantite <= 0) {
+        if (particule == null || quantite <= 0) {
             return;
         }
         try {

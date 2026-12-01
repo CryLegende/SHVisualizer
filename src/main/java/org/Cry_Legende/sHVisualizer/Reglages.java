@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -26,6 +27,9 @@ import java.util.regex.PatternSyntaxException;
 record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
                 Banniere banniere, Jukebox jukebox, Notes notes, Etiquettes etiquettes, int relecture,
                 int verificationBlocs, int rayonChunks) {
+
+    /** Particule d'après son nom (registre du jeu, par NomsJeu) ; remplacée hors serveur, où il n'y a pas de registre. */
+    static Function<String, Particle> particules = nom -> NomsJeu.particule(nom, null, null);
 
     record Etiquettes(int maximum, Color fond, boolean ombre, Display.Billboard orientation) {
     }
@@ -353,7 +357,8 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
 
         /** Noms des entrées d'une section : celles du serveur si la section y est, sinon celles du jar. */
         List<String> entrees(String cle) {
-            ConfigurationSection s = fichier.getConfigurationSection(cle);
+            // contains(cle, true) : la section du fichier du serveur lui-même, pas celle du jar posée en valeur par défaut
+            ConfigurationSection s = fichier.contains(cle, true) ? fichier.getConfigurationSection(cle) : null;
             if (s == null) {
                 s = defauts.getConfigurationSection(cle);
             }
@@ -363,10 +368,20 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
             return new ArrayList<>(s.getKeys(false));
         }
 
+        /**
+         * Objet du jeu. Un nom inconnu (faute de frappe, objet renommé par une mise à jour de Minecraft) est signalé et
+         * remplacé par celui du jar ; la configuration est refusée seulement si celui du jar n'existe pas non plus.
+         */
         Material materiau(String cle) {
-            Material m = Material.matchMaterial(texte(cle));
+            Material m = NomsJeu.materiau(texte(cle), null, null);
             if (m == null) {
-                throw new IllegalArgumentException("« " + cle + " » : « " + texte(cle) + " » n'est pas un objet du jeu");
+                Object jar = defauts.get(cle);
+                Material parDefaut = jar == null ? null : NomsJeu.materiau(String.valueOf(jar), null, null);
+                if (parDefaut == null) {
+                    throw new IllegalArgumentException("« " + cle + " » : « " + texte(cle) + " » n'est pas un objet du jeu");
+                }
+                avertir.accept("config.yml, " + cle + " : « " + texte(cle) + " » n'est pas un objet du jeu, « " + jar + " » utilisé");
+                m = parDefaut;
             }
             return m;
         }
@@ -406,18 +421,31 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
             return s;
         }
 
+        /**
+         * Particule du jeu qui se lance sans réglage en plus. Un nom inconnu ou une particule qui demande une couleur, un
+         * bloc ou un objet est signalé et remplacé par celle du jar ; sans particule valable, aucune n'est lancée.
+         */
         Particle particule(String cle) {
-            Particle p;
-            try {
-                p = Particle.valueOf(texte(cle).toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("« " + cle + " » : « " + texte(cle) + " » n'est pas une particule du jeu");
+            String nom = texte(cle);
+            Particle p = lancable(nom);
+            if (p != null) {
+                return p;
             }
+            Object jar = defauts.get(cle);
+            Particle parDefaut = jar == null ? null : lancable(String.valueOf(jar));
+            Particle connue = particules.apply(nom);
+            String raison = connue == null ? "n'est pas une particule du jeu"
+                    : "a besoin d'un réglage en plus (couleur, bloc...), en choisir une autre";
+            avertir.accept("config.yml, " + cle + " : « " + nom + " » " + raison
+                    + (parDefaut == null ? ", aucune particule lancée" : ", « " + jar + " » utilisée"));
+            return parDefaut;
+        }
+
+        /** La particule, si elle existe et se lance telle quelle ; null sinon. */
+        private static Particle lancable(String nom) {
+            Particle p = particules.apply(nom);
             // celles qui demandent une couleur, un bloc ou un objet ne peuvent pas être lancées telles quelles
-            if (p.getDataType() != Void.class) {
-                throw new IllegalArgumentException("« " + cle + " » : la particule « " + texte(cle) + " » a besoin d'un réglage en plus (couleur, bloc...), en choisir une autre");
-            }
-            return p;
+            return p != null && p.getDataType() == Void.class ? p : null;
         }
 
         Color couleur(String cle) {
