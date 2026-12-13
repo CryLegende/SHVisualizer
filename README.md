@@ -39,7 +39,8 @@ comme le bloc lui-même : les objets y volent pareil, sans réglage propre à ce
 Les textes (nom d'une bannière, titre d'un disque, note, enchantements, nom sur l'enclume) sont écrits sans fond, avec
 une ombre, et restent droits en se tournant vers le joueur : section `etiquettes` de `config.yml`.
 
-Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence avec OpenInv) ne montrent rien.
+Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence par un membre du staff caché) ne montrent
+rien.
 Chaque joueur peut couper les affichages pour lui avec `/visuels`.
 
 Utilisé sur : **Opale**.
@@ -64,7 +65,7 @@ Utilisé sur : **Opale**.
 ## Dépendances
 
 - Optionnelles : `PlaceholderAPI` (`%shvisualizer_status%` vaut `enabled` ou `disabled` selon le choix du joueur, pour un
-  bouton de menu), `OpenInv` (un coffre ouvert en silence ne montre rien)
+  bouton de menu)
 
 ## Commandes
 

@@ -1,18 +1,14 @@
 package org.Cry_Legende.sHVisualizer;
 
-import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.MetadataValue;
-import org.bukkit.plugin.Plugin;
 
-import java.lang.reflect.Method;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** Ce que plusieurs modules partagent : qui ne doit rien montrer, l'objet qui vole, les particules et les sons. */
@@ -20,9 +16,6 @@ final class Effets {
 
     private final SHVisualizer plugin;
     private final Moteur moteur;
-    private Plugin openInv;
-    private Method silence;
-    private boolean openInvCherche;
 
     Effets(SHVisualizer plugin, Moteur moteur) {
         this.plugin = plugin;
@@ -30,8 +23,8 @@ final class Effets {
     }
 
     /**
-     * Un joueur dont les gestes ne doivent rien trahir : spectateur, invisible (les plugins de vanish posent tous la
-     * marque « vanished »), ou qui ouvre les coffres en silence avec OpenInv.
+     * Un joueur dont les gestes ne doivent rien trahir : spectateur (un coffre ouvert en silence par un membre du staff
+     * caché passe aussi par le mode spectateur) ou invisible (les plugins de vanish posent tous la marque « vanished »).
      */
     boolean discret(Player p) {
         if (p.getGameMode() == GameMode.SPECTATOR) {
@@ -42,33 +35,7 @@ final class Effets {
                 return true;
             }
         }
-        return silencieux(p);
-    }
-
-    private boolean silencieux(Player p) {
-        if (!openInvCherche) {
-            openInvCherche = true;
-            openInv = Bukkit.getPluginManager().getPlugin("OpenInv");
-            if (openInv != null) {
-                for (String nom : new String[] {"getSilentContainerStatus", "getPlayerSilentChestStatus"}) {
-                    try {
-                        silence = openInv.getClass().getMethod(nom, OfflinePlayer.class);
-                        break;
-                    } catch (NoSuchMethodException ignored) {
-                        // l'autre nom, selon la version d'OpenInv
-                    }
-                }
-            }
-        }
-        if (silence == null || !openInv.isEnabled()) {
-            return false;
-        }
-        try {
-            return Boolean.TRUE.equals(silence.invoke(openInv, p));
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            silence = null;
-            return false;
-        }
+        return false;
     }
 
     /** Le jeu dessine-t-il cet objet comme une image plate ? Tout ce qui n'est pas un bloc, et les blocs de la liste. */
