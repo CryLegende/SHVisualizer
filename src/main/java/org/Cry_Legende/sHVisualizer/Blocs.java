@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHVisualizer;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
@@ -14,8 +15,10 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.CreatureSpawner;
 import org.bukkit.block.Jukebox;
+import org.bukkit.block.Lectern;
 import org.bukkit.block.data.Rotatable;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,13 +29,16 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.CrafterCraftEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
@@ -42,23 +48,25 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Les blocs qui montrent quelque chose sans qu'on les ouvre : barre du spawner, nom de la bannière, disque du jukebox,
- * grille du crafter. Ils ne sont cherchés que dans les chunks proches d'un joueur, leur scène n'existe que tant qu'un
+ * Les blocs qui montrent quelque chose sans qu'on les ouvre : barre du spawner, nom de la bannière, titre du livre d'un
+ * pupitre, disque du jukebox, grille du crafter. Ils ne sont cherchés que dans les chunks proches d'un joueur, leur scène n'existe que tant qu'un
  * joueur la voit, et seule une scène vue relit son bloc de temps en temps.
  */
 final class Blocs implements Listener, Moteur.Passage {
 
-    enum Genre {SPAWNER, BANNIERE, JUKEBOX, CRAFTER}
+    enum Genre {SPAWNER, BANNIERE, PUPITRE, JUKEBOX, CRAFTER}
 
     private final class Entree {
         final World monde;
@@ -89,6 +97,12 @@ final class Blocs implements Listener, Moteur.Passage {
     private final Map<UUID, Map<Long, Tranche>> mondes = new HashMap<>();
     private final List<SceneBloc> actives = new ArrayList<>();
     private final List<Entree> aFaire = new ArrayList<>();
+    /** Spawners arrêtés parmi les scènes en cours : tant qu'il n'y en a pas, aucune raison n'est cherchée. */
+    private int arretes;
+    /** Joueurs qui ont bougé, ou dont un spawner s'est arrêté ou est reparti : les raisons qu'ils lisent sont à revoir. */
+    private final Set<Vue> aRelire = new HashSet<>();
+    private final List<SceneSpawner> proches = new ArrayList<>();
+    private final Location tampon = new Location(null, 0, 0, 0);
     /**
      * Paires de rectangles d'anciennes barres, déjà réglées : une barre qui apparaît en reprend une au lieu d'en refaire.
      * Rangées par monde : une entité garde le monde où elle a été fabriquée.
@@ -148,6 +162,9 @@ final class Blocs implements Listener, Moteur.Passage {
         if (reg.banniere().actif()) {
             s.addAll(Tag.BANNERS.getValues());
         }
+        if (reg.pupitre().actif()) {
+            s.add(Material.LECTERN);
+        }
         suivis = s;
     }
 
@@ -166,6 +183,7 @@ final class Blocs implements Listener, Moteur.Passage {
             case SPAWNER -> Genre.SPAWNER;
             case JUKEBOX -> Genre.JUKEBOX;
             case CRAFTER -> Genre.CRAFTER;
+            case LECTERN -> Genre.PUPITRE;
             default -> Genre.BANNIERE;
         };
     }
@@ -178,6 +196,7 @@ final class Blocs implements Listener, Moteur.Passage {
         return switch (g) {
             case SPAWNER -> reg.spawner().portee();
             case BANNIERE -> reg.banniere().portee();
+            case PUPITRE -> reg.pupitre().portee();
             case JUKEBOX -> reg.jukebox().portee();
             case CRAFTER -> reg.crafter().portee();
         };
@@ -187,6 +206,9 @@ final class Blocs implements Listener, Moteur.Passage {
 
     @Override
     public void autour(Vue vue, Location ou) {
+        if (arretes > 0 || !vue.raisons.isEmpty()) {
+            aRelire.add(vue);
+        }
         Reglages reg = plugin.reglages();
         double max = reg.porteeBlocs();
         if (max <= 0 || suivis.isEmpty()) {
@@ -288,6 +310,7 @@ final class Blocs implements Listener, Moteur.Passage {
         SceneBloc s = switch (e.genre) {
             case SPAWNER -> b.getType() == Material.SPAWNER ? new SceneSpawner(e, reg) : null;
             case BANNIERE -> banniere(e, b, reg);
+            case PUPITRE -> pupitre(e, b, reg);
             case JUKEBOX -> b.getType() == Material.JUKEBOX ? new SceneJukebox(e, reg) : null;
             case CRAFTER -> crafter(e, b, reg);
         };
@@ -313,6 +336,7 @@ final class Blocs implements Listener, Moteur.Passage {
             menage(t, reg);
         }
         if (actives.isEmpty()) {
+            aRelire.clear();
             return;
         }
         for (int i = actives.size() - 1; i >= 0; i--) {
@@ -325,6 +349,54 @@ final class Blocs implements Listener, Moteur.Passage {
                 s.relire(reg, t);
             }
         }
+        if (!aRelire.isEmpty()) {
+            List<Vue> vues = new ArrayList<>(aRelire);
+            aRelire.clear();
+            for (Vue v : vues) {
+                raisons(v, reg, t);
+            }
+        }
+    }
+
+    /**
+     * Les raisons que lit un joueur : celles des spawners arrêtés les plus proches de lui, sans deux textes l'un sur
+     * l'autre. Un mur de spawners arrêtés n'en écrit qu'une ou deux ; en marchant, il lit celles des suivants.
+     */
+    private void raisons(Vue v, Reglages reg, long t) {
+        Reglages.Raisons r = reg.spawner().raisons();
+        proches.clear();
+        if (arretes > 0) {
+            for (Scene s : v.scenes) {
+                if (s instanceof SceneSpawner sp && sp.lisible(v, r)) {
+                    proches.add(sp);
+                }
+            }
+            proches.sort((a, b) -> Double.compare(a.distance2(v.px, v.py, v.pz), b.distance2(v.px, v.py, v.pz)));
+            int gardes = 0;
+            for (int i = 0; i < proches.size(); i++) {
+                SceneSpawner sp = proches.get(i);
+                boolean libre = gardes < r.maximum();
+                for (int j = 0; j < gardes && libre; j++) {
+                    SceneSpawner autre = proches.get(j);
+                    libre = autre.distance2(sp.x, sp.y, sp.z) >= r.ecart() * r.ecart();
+                }
+                if (libre) {
+                    proches.set(gardes++, sp);
+                }
+            }
+            proches.subList(gardes, proches.size()).clear();
+        }
+        for (Scene s : new ArrayList<>(v.raisons)) {
+            if (!proches.contains(s)) {
+                ((SceneSpawner) s).taire(v);
+            }
+        }
+        for (SceneSpawner sp : proches) {
+            if (!v.raisons.contains(sp)) {
+                sp.dire(v, reg, t);
+            }
+        }
+        proches.clear();
     }
 
     /** Oublie les chunks que plus aucun joueur n'approche. */
@@ -354,16 +426,54 @@ final class Blocs implements Listener, Moteur.Passage {
         }
     }
 
+    /** Un joueur vient de toucher un pupitre : s'il y a posé un livre, il n'avait peut-être encore rien à montrer. */
+    private void livre(Block b) {
+        Entree e = entree(b);
+        if (e != null && e.scene != null) {
+            bientot(b);
+            return;
+        }
+        if (e != null) {
+            e.retenter = 0;
+        }
+        reveiller(b);
+    }
+
+    /** Les blocs autour d'un endroit où un mob de ce type vient d'être refusé : ses spawners le diront. */
+    private void refus(World w, int x, int y, int z, EntityType type) {
+        Map<Long, Tranche> m = mondes.get(w.getUID());
+        if (m == null) {
+            return;
+        }
+        for (int cx = x - REFUS >> 4; cx <= x + REFUS >> 4; cx++) {
+            for (int cz = z - REFUS >> 4; cz <= z + REFUS >> 4; cz++) {
+                Tranche tr = m.get(Chunk.getChunkKey(cx, cz));
+                if (tr == null) {
+                    continue;
+                }
+                for (Entree e : tr.entrees.values()) {
+                    if (e.scene instanceof SceneSpawner s && Math.abs(e.x - x) <= REFUS && Math.abs(e.y - y) <= REFUS
+                            && Math.abs(e.z - z) <= REFUS && s.fait(type)) {
+                        s.refus = moteur.tick();
+                    }
+                }
+            }
+        }
+    }
+
     private void pose(Block b, Material type) {
         Map<Long, Tranche> m = mondes.get(b.getWorld().getUID());
         Tranche tr = m == null ? null : m.get(Chunk.getChunkKey(b.getX() >> 4, b.getZ() >> 4));
-        if (tr == null || b.getType() != type) {
+        if (b.getType() != type) {
             return;
         }
-        long c = cle(b.getX(), b.getY(), b.getZ());
-        Entree vieille = tr.entrees.put(c, new Entree(b.getWorld(), b.getX(), b.getY(), b.getZ(), genre(type)));
-        if (vieille != null && vieille.scene != null) {
-            vieille.scene.fermer();
+        // un chunk oublié, faute de joueur qui bouge à côté, sera relu à leur passage
+        if (tr != null) {
+            long c = cle(b.getX(), b.getY(), b.getZ());
+            Entree vieille = tr.entrees.put(c, new Entree(b.getWorld(), b.getX(), b.getY(), b.getZ(), genre(type)));
+            if (vieille != null && vieille.scene != null) {
+                vieille.scene.fermer();
+            }
         }
         reveiller(b);
     }
@@ -449,9 +559,40 @@ final class Blocs implements Listener, Moteur.Passage {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent e) {
         Block b = e.getClickedBlock();
-        if (b != null && e.getAction() == Action.RIGHT_CLICK_BLOCK && b.getType() == Material.JUKEBOX && suivis.contains(Material.JUKEBOX)) {
+        if (b == null || e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        Material type = b.getType();
+        if (type == Material.JUKEBOX && suivis.contains(type)) {
+            moteur.plusTard(() -> bientot(b));
+        } else if (type == Material.LECTERN && suivis.contains(type)) {
+            moteur.plusTard(() -> livre(b));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBook(PlayerTakeLecternBookEvent e) {
+        if (suivis.contains(Material.LECTERN)) {
+            Block b = e.getLectern().getBlock();
             moteur.plusTard(() -> bientot(b));
         }
+    }
+
+    /**
+     * Un mob de spawner refusé (réglage de l'île, protection) : le spawner, lui, croit l'avoir fait naître et reprend son
+     * compte. Sans ceci sa barre avancerait pour rien.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSpawn(CreatureSpawnEvent e) {
+        if (!e.isCancelled() || e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.SPAWNER
+                || !suivis.contains(Material.SPAWNER) || !plugin.reglages().spawner().raisons().actif()) {
+            return;
+        }
+        Location l = e.getLocation();
+        World w = l.getWorld();
+        int x = l.getBlockX(), y = l.getBlockY(), z = l.getBlockZ();
+        EntityType type = e.getEntityType();
+        moteur.plusTard(() -> refus(w, x, y, z, type));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -526,8 +667,12 @@ final class Blocs implements Listener, Moteur.Passage {
 
     /** Une lecture du spawner sur tant revérifie aussi que le bloc est toujours là. */
     private static final int VERIFICATIONS = 16;
+    /** Un mob naît à 4 blocs de son spawner, un de plus pour l'arrondi. */
+    private static final int REFUS = 5;
     /** Paires de rectangles gardées en réserve au plus. */
     private static final int RESERVE = 512;
+    /** Une raison que personne ne lit est revue tant de fois moins souvent. */
+    private static final int SANS_LECTEUR = 10;
 
     /** Un rectangle de texte vide fait 0,125 bloc de large et 0,25 de haut pour une taille de 1, décalé de 0,0125 à droite. */
     private static final float LARGEUR = 0.125f, HAUTEUR = 0.25f, DECALAGE = 0.0125f;
@@ -537,6 +682,9 @@ final class Blocs implements Listener, Moteur.Passage {
      * serveur dit une fois « plein dans N ticks » et le jeu du joueur fait avancer la barre ; le spawner n'est relu que
      * pour vérifier qu'elle dit vrai. Chaque joueur la voit devant le bloc, de son côté : c'est la position de l'entité
      * qui change d'un joueur à l'autre.
+     * <p>
+     * Un spawner qui n'avance plus garde sa barre, toute grise. La raison ({@link Arret}) n'est cherchée que si un joueur
+     * est assez près pour la lire, au plus une fois par période de config.yml, et n'est renvoyée que si elle change.
      */
     private final class SceneSpawner extends SceneBloc {
         private final Affichage fond, barre;
@@ -551,6 +699,18 @@ final class Blocs implements Listener, Moteur.Passage {
         private int lectures;
         /** Joueurs arrivés devant la barre en marche, qui attendent la suite de son mouvement. */
         private final List<Vue> arrivants = new ArrayList<>(2);
+        /** Arrêté : la barre est toute grise. */
+        private boolean arrete;
+        /** Tick depuis lequel il est prêt sans que rien n'apparaisse, -1 sinon. */
+        private long pret = -1;
+        /** Dernière apparition annulée. */
+        private long refus = Long.MIN_VALUE / 2;
+        /** Pourquoi il est arrêté ; null : pas encore cherché. */
+        private Arret.Raison raison;
+        private long prochaineRaison;
+        /** La raison écrite au-dessus de la barre, fabriquée la première fois qu'un joueur la lit. */
+        private Affichage texte;
+        private final List<Vue> lecteurs = new ArrayList<>(2);
 
         SceneSpawner(Entree e, Reglages reg) {
             super(e, e.x + 0.5, e.y + 0.5, e.z + 0.5, reg.spawner().portee(), SPAWNER);
@@ -579,6 +739,11 @@ final class Blocs implements Listener, Moteur.Passage {
         @Override
         void fin() {
             super.fin();
+            if (arrete) {
+                arrete = false;
+                arretes--;
+            }
+            lecteurs.clear();
             // tous ceux qui la voyaient ont reçu son retrait : ses deux rectangles peuvent resservir ailleurs
             java.util.ArrayDeque<Affichage[]> libres = reserve.computeIfAbsent(monde.getUID(), k -> new java.util.ArrayDeque<>());
             if (libres.size() < RESERVE) {
@@ -639,6 +804,7 @@ final class Blocs implements Listener, Moteur.Passage {
                 etat = lu;
                 if (places.size() > spectateurs.size()) {
                     places.keySet().retainAll(spectateurs);
+                    lecteurs.retainAll(spectateurs);
                 }
             }
             CreatureSpawner sp = etat;
@@ -652,21 +818,45 @@ final class Blocs implements Listener, Moteur.Passage {
             }
             int avant = delaiVu;
             delaiVu = d;
+            Reglages.Raisons r = reg.spawner().raisons();
             if (d > avant + 2) {
-                // le compte est reparti : une apparition vient d'avoir lieu
+                // le compte est reparti : une apparition vient d'avoir lieu, ou vient d'être annulée
+                pret = -1;
                 total = d;
-                lancer(0f, d, t);
+                if (r.actif() && t - refus <= periode(reg) + 2) {
+                    griser();
+                    changer(new Arret.Raison(Arret.REFUS, 0, 0, 0, 0), reg);
+                } else {
+                    lancer(0f, d, t);
+                }
             } else if (d < avant || d == 0) {
-                if (d == 0 && avant == 0 && visible && pleine <= t) {
-                    // prêt, mais rien n'apparaît (pas de place, trop de mobs autour) : la barre est déjà pleine
+                if (d > 0) {
+                    pret = -1;
+                    if (refuse()) {
+                        // il compte, mais sa dernière apparition a été annulée : gris jusqu'à la prochaine
+                        return;
+                    }
+                } else if (pret < 0) {
+                    pret = t;
+                }
+                if (r.actif() && pret >= 0 && t - pret >= r.attente()) {
+                    // prêt depuis un moment, et rien n'apparaît
+                    arreter(reg, t);
+                    return;
+                }
+                if (d == 0 && avant == 0 && (arrete || visible && pleine <= t)) {
+                    // la barre est déjà pleine, ou déjà grise
                     return;
                 }
                 total = Math.max(total, d);
                 if (!visible || Math.abs((pleine - t) - d) > reg.spawner().tolerance()) {
                     lancer(1f - (float) d / total, d, t);
                 }
+            } else if (r.actif()) {
+                // le compte ne bouge plus : aucun joueur ne le fait tourner
+                pret = -1;
+                arreter(reg, t);
             } else if (visible) {
-                // le compte ne bouge plus : aucun joueur assez près, le spawner dort
                 visible = false;
                 poser(0, false);
                 fond.relancer(0);
@@ -675,8 +865,148 @@ final class Blocs implements Listener, Moteur.Passage {
             }
         }
 
+        private boolean refuse() {
+            return arrete && raison != null && raison.arret() == Arret.REFUS;
+        }
+
+        /** La barre devient toute grise chez tous ceux qui la voient. */
+        private void griser() {
+            if (!arrete) {
+                arrete = true;
+                arretes++;
+                visible = false;
+                poser(0f, true);
+                fond.relancer(0);
+                barre.relancer(0);
+                envoyerTout();
+                raison = null;
+                prochaineRaison = 0;
+                aRelire.addAll(spectateurs);
+            }
+        }
+
+        /**
+         * Le spawner n'avance pas : sa barre est grise, et la raison est cherchée, une fois par période si quelqu'un la lit et
+         * {@link #SANS_LECTEUR} fois moins sinon. Compter les mobs et chercher une place attend toujours un lecteur.
+         */
+        private void arreter(Reglages reg, long t) {
+            griser();
+            if (t < prochaineRaison) {
+                return;
+            }
+            if (bloc().getType() != Material.SPAWNER) {
+                // retiré sans qu'un joueur le casse : ce n'est pas un spawner arrêté
+                disparu();
+                return;
+            }
+            boolean lue = !lecteurs.isEmpty();
+            prochaineRaison = t + (long) reg.spawner().raisons().verification() * (lue ? 1 : SANS_LECTEUR);
+            changer(lue || pret < 0 ? Arret.chercher(monde, entree.x, entree.y, entree.z, etat, spectateurs, pret >= 0, tampon) : null, reg);
+        }
+
+        /** Note la raison (null : pas encore cherchée) ; ceux qui la lisent ne reçoivent quelque chose que si elle change. */
+        private void changer(Arret.Raison nouvelle, Reglages reg) {
+            if (Objects.equals(raison, nouvelle)) {
+                return;
+            }
+            // « trop loin » se lit de plus loin que les autres, « inconnu » ne se lit pas : qui lit quoi est à revoir
+            aRelire.addAll(spectateurs);
+            raison = nouvelle;
+            if (nouvelle != null && !lecteurs.isEmpty()) {
+                ecrire(reg);
+                envoyerTexte();
+            }
+        }
+
+        /** Envoie à ceux qui lisent la raison ce qui a changé sur elle. */
+        private void envoyerTexte() {
+            Object p = texte.paquetChangements();
+            if (p != null) {
+                for (Vue v : lecteurs) {
+                    if (spectateurs.contains(v)) {
+                        moteur.envoyer(v, p);
+                    }
+                }
+            }
+        }
+
+        /** Le spawner repart : plus de raison à lire. */
+        private void repartir() {
+            if (arrete) {
+                arrete = false;
+                arretes--;
+                raison = null;
+                for (Vue v : new ArrayList<>(lecteurs)) {
+                    taire(v);
+                }
+                // la place libérée peut servir à un autre spawner arrêté à côté
+                aRelire.addAll(spectateurs);
+            }
+        }
+
+        /**
+         * Ce joueur est-il à la bonne distance pour lire pourquoi il est arrêté ? Assez près ; ou, pour « trop loin », hors de
+         * sa portée à un bloc près (un spectateur, tout près, ne le fait pas tourner non plus : sa barre est grise sans texte).
+         */
+        boolean lisible(Vue v, Reglages.Raisons r) {
+            if (!arrete || (raison != null && raison.arret() == Arret.INCONNU)) {
+                return false;
+            }
+            double d = distance2(v.px, v.py, v.pz);
+            return raison != null && raison.arret() == Arret.LOIN ? d >= (raison.portee() - 1.0) * (raison.portee() - 1.0)
+                    : d <= r.portee() * r.portee();
+        }
+
+        /** Ce spawner fait-il naître ce genre de mob ? */
+        boolean fait(EntityType type) {
+            return etat != null && etat.getSpawnedType() == type;
+        }
+
+        /** Montre la raison à ce joueur, de son côté du bloc, au-dessus de sa barre. */
+        void dire(Vue v, Reglages reg, long t) {
+            if (raison == null) {
+                raison = Arret.chercher(monde, entree.x, entree.y, entree.z, etat, spectateurs, pret >= 0, tampon);
+                prochaineRaison = t + reg.spawner().raisons().verification();
+            }
+            Integer place = places.get(v);
+            if (place == null || !spectateurs.contains(v) || !lisible(v, reg.spawner().raisons())
+                    || plugin.textes().liste("spawner.arret." + raison.arret().cle()).isEmpty()) {
+                return;
+            }
+            // ceux qui la lisent déjà reçoivent le changement, s'il y en a un ; le nouveau reçoit tout
+            ecrire(reg);
+            envoyerTexte();
+            lecteurs.add(v);
+            v.raisons.add(this);
+            double[] ou = point(place);
+            List<Object> paquets = new ArrayList<>(2);
+            texte.apparition(paquets, ou[0], ou[1] + reg.spawner().raisons().hauteur(), ou[2]);
+            moteur.envoyer(v, moteur.pont.lot(paquets));
+        }
+
+        /** Retire la raison chez ce joueur. */
+        void taire(Vue v) {
+            v.raisons.remove(this);
+            if (lecteurs.remove(v)) {
+                moteur.envoyer(v, moteur.pont.retrait(texte.id));
+            }
+        }
+
+        private void ecrire(Reglages reg) {
+            Reglages.Raisons r = reg.spawner().raisons();
+            if (texte == null) {
+                texte = Affichage.texte(moteur.pont, monde, x, y, z);
+                texte.display().setTeleportDuration(this.r.glissement());
+            }
+            float taille = raison.arret() == Arret.LOIN ? r.tailleLoin() : r.taille();
+            Poses.etiquette(texte.texte(), taille, this.r.aTravers(), reg.etiquettes());
+            texte.texte().text(plugin.textes().lignes("spawner.arret." + raison.arret().cle(), "portee", Integer.toString(raison.portee()),
+                    "mobs", Integer.toString(raison.mobs()), "maximum", Integer.toString(raison.maximum()), "rayon", Integer.toString(raison.rayon())));
+        }
+
         /** Met la barre à sa fraction du moment, puis, deux ticks plus tard, la laisse se remplir toute seule. */
         private void lancer(float depart, int reste, long t) {
+            repartir();
             visible = true;
             pleine = t + reste;
             long cible = pleine;
@@ -771,6 +1101,10 @@ final class Blocs implements Listener, Moteur.Passage {
         void cacher(Vue v) {
             super.cacher(v);
             places.remove(v);
+            taire(v);
+            if (arrete) {
+                aRelire.add(v);
+            }
         }
 
         @Override
@@ -785,16 +1119,24 @@ final class Blocs implements Listener, Moteur.Passage {
             }
             places.put(v, nouvelle);
             double[] p = point(nouvelle);
+            boolean lit = lecteurs.contains(v);
+            double haut = p[1] + plugin.reglages().spawner().raisons().hauteur();
+            List<Object> paquets = new ArrayList<>(6);
             if (moteur.pont.deplace()) {
-                moteur.envoyer(v, moteur.pont.lot(List.of(moteur.pont.deplacement(fond.id, p[0], p[1], p[2]),
-                        moteur.pont.deplacement(barre.id, p[0], p[1], p[2]))));
+                paquets.add(moteur.pont.deplacement(fond.id, p[0], p[1], p[2]));
+                paquets.add(moteur.pont.deplacement(barre.id, p[0], p[1], p[2]));
+                if (lit) {
+                    paquets.add(moteur.pont.deplacement(texte.id, p[0], haut, p[2]));
+                }
             } else {
                 // ce serveur ne sait pas déplacer : la barre réapparaît à sa nouvelle place, sous les mêmes numéros
-                List<Object> paquets = new ArrayList<>(4);
                 fond.apparition(paquets, p[0], p[1], p[2]);
                 barre.apparition(paquets, p[0], p[1], p[2]);
-                moteur.envoyer(v, moteur.pont.lot(paquets));
+                if (lit) {
+                    texte.apparition(paquets, p[0], haut, p[2]);
+                }
             }
+            moteur.envoyer(v, moteur.pont.lot(paquets));
         }
 
         /**
@@ -867,6 +1209,81 @@ final class Blocs implements Listener, Moteur.Passage {
         void relire(Reglages reg, long t) {
             if (!Tag.BANNERS.isTagged(bloc().getType())) {
                 disparu();
+            }
+        }
+    }
+
+    // --- pupitre
+
+    /** Le livre signé posé sur ce pupitre, ou null : un livre sans titre n'écrit rien. */
+    private static BookMeta livreSigne(Block b) {
+        if (b.getType() != Material.LECTERN || !(b.getState(false) instanceof Lectern etat)) {
+            return null;
+        }
+        ItemStack livre = etat.getInventory().getItem(0);
+        return livre != null && livre.getType() == Material.WRITTEN_BOOK && livre.getItemMeta() instanceof BookMeta m
+                && m.getTitle() != null && !m.getTitle().isBlank() ? m : null;
+    }
+
+    private SceneBloc pupitre(Entree e, Block b, Reglages reg) {
+        BookMeta livre = livreSigne(b);
+        if (livre == null) {
+            return null;
+        }
+        String brut = PlainTextComponentSerializer.plainText().serialize(TITRES.deserialize(livre.getTitle()));
+        for (Pattern p : reg.pupitre().ignorer()) {
+            if (p.matcher(brut).matches()) {
+                return null;
+            }
+        }
+        return new ScenePupitre(e, reg, livre);
+    }
+
+    /** Un titre donné par un plugin peut porter des couleurs, comme sur l'objet ; celui d'un joueur n'en a pas. */
+    private static final LegacyComponentSerializer TITRES = LegacyComponentSerializer.legacySection();
+
+    /** Titre et auteur d'un livre signé. Un livre signé ne change plus : il est relu seulement pour voir si c'est le même. */
+    private final class ScenePupitre extends SceneBloc {
+        private final String titre, auteur;
+
+        ScenePupitre(Entree e, Reglages reg, BookMeta livre) {
+            super(e, e.x + 0.5, e.y + reg.pupitre().hauteur(), e.z + 0.5, reg.pupitre().portee(), ETIQUETTE);
+            titre = livre.getTitle();
+            auteur = livre.getAuthor();
+            Textes textes = plugin.textes();
+            Component texte = textes.avec("pupitre.titre", "titre", TITRES.deserialize(titre));
+            if (reg.pupitre().auteur() && auteur != null && !auteur.isBlank()) {
+                Component ligne = textes.avec("pupitre.auteur", "auteur", Component.text(auteur));
+                if (!ligne.equals(Component.empty())) {
+                    texte = Component.text().append(texte).appendNewline().append(ligne).build();
+                }
+            }
+            Affichage a = Affichage.texte(moteur.pont, monde, x, y, z);
+            Poses.etiquette(a.texte(), reg.pupitre().taille(), reg.pupitre().aTravers(), reg.etiquettes());
+            a.texte().text(texte);
+            parties.add(a);
+        }
+
+        @Override
+        int periode(Reglages reg) {
+            return reg.pupitre().verification();
+        }
+
+        @Override
+        void relire(Reglages reg, long t) {
+            Block b = bloc();
+            if (b.getType() != Material.LECTERN) {
+                disparu();
+                return;
+            }
+            BookMeta livre = livreSigne(b);
+            if (livre == null || !titre.equals(livre.getTitle()) || !Objects.equals(auteur, livre.getAuthor())) {
+                // livre retiré ou changé : la scène se ferme, et un joueur proche refait aussitôt celle du nouveau livre
+                fermer();
+                entree.retenter = livre == null ? t + reg.relecture() : 0;
+                if (livre != null) {
+                    reveiller(b);
+                }
             }
         }
     }

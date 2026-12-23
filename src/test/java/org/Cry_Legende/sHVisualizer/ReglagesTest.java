@@ -123,5 +123,35 @@ class ReglagesTest {
         });
         assertEquals(10, r.joueurs().periode());
         assertTrue(r.spawner().actif());
+        assertTrue(r.spawner().raisons().actif());
+        assertTrue(r.pupitre().actif());
+        assertTrue(r.pupitre().ignorer().isEmpty());
+    }
+
+    @Test
+    void titreDeLivreIgnore() {
+        YamlConfiguration fichier = new YamlConfiguration();
+        fichier.set("pupitre.ignorer", List.of("Livre .*"));
+        assertEquals(1, Reglages.lire(fichier, jar(), a -> {
+        }).pupitre().ignorer().size());
+        fichier.set("pupitre.ignorer", List.of("[a-"));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Reglages.lire(fichier, jar(), a -> {
+        }));
+        assertTrue(e.getMessage().contains("pupitre.ignorer"), e.getMessage());
+    }
+
+    /** Chaque raison d'un spawner arrêté a son texte, sauf « inconnu », qui n'écrit rien ; et aucun texte ne reste sans raison. */
+    @Test
+    void uneRaisonUnTexte() {
+        YamlConfiguration messages = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                ReglagesTest.class.getResourceAsStream("/messages.yml"), StandardCharsets.UTF_8));
+        List<String> attendues = new ArrayList<>();
+        for (Arret a : Arret.values()) {
+            if (a != Arret.INCONNU) {
+                attendues.add(a.cle());
+                assertFalse(messages.getStringList("spawner.arret." + a.cle()).isEmpty(), a.cle());
+            }
+        }
+        assertEquals(java.util.Set.copyOf(attendues), messages.getConfigurationSection("spawner.arret").getKeys(false));
     }
 }

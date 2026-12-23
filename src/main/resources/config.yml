@@ -4,8 +4,8 @@
 #
 # Montre aux joueurs autour ce qui se passe dans les blocs : les objets posés sur un établi ou une enclume pendant qu'un
 # joueur s'en sert, le résultat qui flotte puis vole vers lui, l'objet qui entre dans un coffre ou en sort, l'objet de la
-# table d'enchantement et ses enchantements, la grille d'un crafter, la barre d'un spawner, le nom d'une bannière, le
-# disque d'un jukebox, la note d'un bloc musical.
+# table d'enchantement et ses enchantements, la grille d'un crafter, la barre d'un spawner et pourquoi il est arrêté, le
+# nom d'une bannière, le titre du livre d'un pupitre, le disque d'un jukebox, la note d'un bloc musical.
 #
 # Tout est dessiné avec des « display » envoyés aux seuls joueurs proches : le serveur ne garde aucune entité, et un
 # mouvement est un seul message que le jeu du joueur anime lui-même. Seuls les blocs qu'un joueur a devant lui sont
@@ -434,7 +434,7 @@ conteneurs:
       acces: face
       distance: 0.65
 
-# Spawners, bannières, jukebox et crafters sont cherchés dans les chunks proches des joueurs, pas dans tout le monde.
+# Spawners, bannières, pupitres, jukebox et crafters sont cherchés dans les chunks proches des joueurs, pas dans tout le monde.
 blocs:
   # Tous les combien de ticks un chunk proche d'un joueur est relu, pour voir ce qui y a été posé ou retiré autrement
   # que par un joueur (WorldEdit, île réinitialisée...)
@@ -456,7 +456,7 @@ crafter:
   # Tous les combien de ticks un crafter vu par un joueur est relu
   verification: 20
 
-# Spawner : une barre se remplit jusqu'à la prochaine apparition. Elle n'est montrée que si le spawner tourne.
+# Spawner : une barre se remplit jusqu'à la prochaine apparition. Arrêté, sa barre est toute grise et dit pourquoi (raison).
 spawner:
   actif: true
   portee: 16
@@ -483,6 +483,25 @@ spawner:
     # En dessous de cette distance, la barre suit le joueur de près quand il tourne autour du bloc. Plus loin, où
     # l'écart ne se voit pas, elle ne change de côté que s'il passe franchement de l'autre côté.
     suivi: 6
+  # Spawner arrêté : la raison est écrite au-dessus de sa barre grise, avec quoi faire (messages.yml, spawner.arret) :
+  # joueur AFK, trop loin, trop de mobs autour, pas de place, apparitions coupées.
+  raison:
+    # false : un spawner qui n'avance plus n'a pas de barre, et rien n'est écrit.
+    actif: true
+    # Distance jusqu'à laquelle un joueur lit la raison. « Trop loin » se lit de plus loin, tant que la barre est vue.
+    portee: 8
+    # Raisons lues par un même joueur au plus, et écart minimum entre deux, en blocs : les spawners les plus proches de
+    # lui passent d'abord, un mur de spawners n'est pas couvert de textes.
+    maximum-par-joueur: 6
+    ecart: 2.5
+    # Tous les combien de ticks la raison lue par un joueur est cherchée de nouveau (dix fois moins si personne ne la lit)
+    verification: 20
+    # Ticks sans apparition, compte fini, avant de le dire arrêté
+    attente: 40
+    # Hauteur du texte au-dessus de la barre, sa taille, et sa taille quand il dit « trop loin »
+    hauteur: 0.7
+    taille: 0.6
+    taille-loin: 1.3
   # Les joueurs Bedrock ne la reçoivent pas : leur jeu ne sait pas dessiner ces rectangles
   bedrock: false
 
@@ -500,6 +519,21 @@ banniere:
     - "Bannière funeste"
     - "Banniere funeste"
     - "Ominous [Bb]anner"
+
+# Pupitre : le titre du livre signé posé dessus est écrit au-dessus (messages.yml). Un livre non signé n'écrit rien.
+pupitre:
+  actif: true
+  portee: 16
+  # Hauteur du texte depuis le bas du bloc
+  hauteur: 1.45
+  taille: 0.6
+  # true : l'auteur est écrit sous le titre
+  auteur: true
+  a-travers-les-blocs: false
+  # Titres jamais écrits (expressions régulières, couleurs retirées)
+  ignorer: []
+  # Tous les combien de ticks un pupitre vu par un joueur est relu
+  verification: 20
 
 # Jukebox : le disque flotte au-dessus et son titre est écrit (messages.yml).
 jukebox:
@@ -522,9 +556,10 @@ bloc-musical:
   distance: 0.8
   taille: 0.65
 
-# Textes écrits au-dessus des blocs : nom d'une bannière, titre d'un disque, note, enchantements, nom sur l'enclume.
+# Textes écrits au-dessus des blocs : nom d'une bannière, titre d'un livre ou d'un disque, note, enchantements, nom sur
+# l'enclume, raison d'un spawner arrêté.
 etiquettes:
-  # Bannières et jukebox montrés à un même joueur au plus
+  # Bannières, pupitres et jukebox montrés à un même joueur au plus
   maximum-par-joueur: 40
   # Comment le texte suit le joueur qui le regarde :
   #   debout  il tourne vers lui mais reste droit, même vu d'en haut ou d'en bas

@@ -25,8 +25,9 @@ Montre aux joueurs autour ce qui se passe dans les blocs, avec des display envoy
 | Table d'enchantement | L'objet flotte ; à l'enchantement il monte, ses enchantements s'écrivent au-dessus, puis il redescend. |
 | Coffre, double coffre, coffre de l'Ender, tonneau, boîte de Shulker, distributeur, dropper | Un objet vole du joueur vers le bloc quand il dépose, du bloc vers lui quand il prend. |
 | Crafter | Sa grille sur le dessus, cases fermées comprises. |
-| Spawner | Une barre qui se remplit jusqu'à la prochaine apparition, du côté du joueur. |
+| Spawner | Une barre qui se remplit jusqu'à la prochaine apparition, du côté du joueur. Arrêté, sa barre est grise et dit pourquoi. |
 | Bannière nommée | Son nom au-dessus. |
+| Pupitre | Le titre du livre signé posé dessus, et son auteur. |
 | Jukebox | Le disque qui tourne au-dessus et son titre. |
 | Bloc musical | L'instrument et la note, un instant, quand un joueur le touche. |
 
@@ -36,14 +37,31 @@ coffre, par exemple) : les listes « blocs » des sections `tables` et `conteneu
 Le menu qu'un plugin ouvre quand on clique sur un de ces blocs de rangement (coffre agrandi, collecteur) est traité
 comme le bloc lui-même : les objets y volent pareil, sans réglage propre à ce plugin (`conteneurs.menus-de-plugins`).
 
-Les textes (nom d'une bannière, titre d'un disque, note, enchantements, nom sur l'enclume) sont écrits sans fond, avec
-une ombre, et restent droits en se tournant vers le joueur : section `etiquettes` de `config.yml`.
+Les textes (nom d'une bannière, titre d'un livre ou d'un disque, note, enchantements, nom sur l'enclume, raison d'un
+spawner arrêté) sont écrits sans fond, avec une ombre, et restent droits en se tournant vers le joueur : section
+`etiquettes` de `config.yml`.
 
 Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence par un membre du staff caché) ne montrent
 rien.
 Chaque joueur peut couper les affichages pour lui avec `/visuels`.
 
 Utilisé sur : **Opale**.
+
+## Un spawner arrêté dit pourquoi
+
+| Ce qui est écrit | Pourquoi |
+| --- | --- |
+| Joueur AFK | Tous les joueurs à portée sont AFK : le serveur ne les compte plus pour les apparitions. |
+| Trop loin | Aucun joueur à la portée du spawner. Se lit juste après cette limite, tant que la barre est vue. |
+| Trop de mobs autour | Il y a déjà autant de mobs du même genre autour de lui que le spawner en accepte. |
+| Plus de place autour | Son mob ne tient nulle part autour de lui. |
+| Apparitions coupées | Un autre plugin annule ses apparitions : un réglage de l'île, par exemple. |
+| Rien ne peut apparaître ici | Il est prêt, il a de la place, et rien ne vient (le sol ou la lumière ne conviennent pas à ce mob). |
+
+La raison est cherchée avec les réglages que le spawner porte lui-même (portée, nombre de mobs, rayon), donc elle suit
+les améliorations d'île et les autres plugins. Elle n'est cherchée que pour un spawner arrêté qu'un joueur regarde de
+près, une fois par seconde au plus, et n'est envoyée que si elle change. Un joueur en lit six au plus à la fois, sans que
+deux textes se superposent : section `spawner.raison` de `config.yml`, textes dans `messages.yml`.
 
 ## Comment il travaille
 
@@ -53,8 +71,8 @@ Utilisé sur : **Opale**.
 - **Le client fait les mouvements.** Un objet qui vole, une barre qui se remplit, un disque qui tourne : le serveur envoie
   le point d'arrivée et la durée, le jeu du joueur anime. La barre d'un spawner coûte un message par apparition.
 - **Seul ce qui est regardé est relu.** Une table est relue à chaque clic, et de temps en temps tant qu'elle reste
-  ouverte, par sécurité. Un spawner, une bannière, un jukebox ou un crafter n'a de scène que tant qu'un joueur le voit,
-  et seule cette scène relit son bloc. Un joueur qui ne bouge pas n'est pas recalculé.
+  ouverte, par sécurité. Un spawner, une bannière, un pupitre, un jukebox ou un crafter n'a de scène que tant qu'un
+  joueur le voit, et seule cette scène relit son bloc. Un joueur qui ne bouge pas n'est pas recalculé.
 - **Pas d'entité figée.** Un affichage garde le même numéro toute sa vie et son retrait est toujours envoyé : changement
   de monde, éloignement, déconnexion, rechargement, arrêt du plugin.
 - **Rien n'est touché.** Le plugin ne change aucun inventaire, aucun bloc, aucun événement : il regarde et il dessine.

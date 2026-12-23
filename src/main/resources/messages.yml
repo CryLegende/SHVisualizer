@@ -36,6 +36,38 @@ enchantement:
   cout-un: "&a1 niveau"
   cout: "&a{n} niveaux"
 
+# Spawner arrêté : lignes écrites au-dessus de sa barre grise. Une liste vide n'écrit rien, la barre reste grise.
+spawner:
+  arret:
+    # Tous les joueurs à portée sont AFK
+    afk:
+      - "&6Joueur AFK"
+      - "&7Bougez pour le relancer"
+    # Aucun joueur à portée. {portee} : distance à laquelle ce spawner s'active
+    loin:
+      - "&6Trop loin"
+      - "&7Approchez à moins de {portee} blocs"
+    # {mobs} mobs du même genre autour, {maximum} : à partir de combien il s'arrête
+    mobs:
+      - "&6Trop de mobs autour &7({mobs} sur {maximum})"
+      - "&7Tuez-les ou éloignez-les"
+    # {rayon} : distance à laquelle ses mobs apparaissent
+    place:
+      - "&6Plus de place autour"
+      - "&7Libérez {rayon} blocs autour de lui"
+    # Apparitions annulées : réglages de l'île
+    refus:
+      - "&6Apparitions coupées"
+      - "&7Réglages de l'île : &e/is settings"
+    # Prêt, avec de la place, mais rien n'apparaît
+    autre:
+      - "&6Rien ne peut apparaître ici"
+
+# Pupitre : {titre} du livre signé, puis {auteur}
+pupitre:
+  titre: "&f{titre}"
+  auteur: "&7par {auteur}"
+
 # Jukebox : {disque} est le titre du disque dans la langue du joueur, ou le nom donné au disque sur une enclume
 jukebox:
   titre: "&f♪ {disque}"

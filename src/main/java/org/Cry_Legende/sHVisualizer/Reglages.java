@@ -25,7 +25,7 @@ import java.util.regex.PatternSyntaxException;
  * valeur fausse arrête la lecture avec le nom de la clé, et l'ancienne configuration reste en place.
  */
 record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
-                Banniere banniere, Jukebox jukebox, Notes notes, Etiquettes etiquettes, int relecture,
+                Banniere banniere, Pupitre pupitre, Jukebox jukebox, Notes notes, Etiquettes etiquettes, int relecture,
                 int verificationBlocs, int rayonChunks) {
 
     /** Particule d'après son nom (registre du jeu, par NomsJeu) ; remplacée hors serveur, où il n'y a pas de registre. */
@@ -87,7 +87,13 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
     record Crafter(boolean actif, double portee, int maximum, double hauteur, double ecart, Material caseFermee, int verification) {
     }
 
-    record Spawner(boolean actif, double portee, int maximum, int verification, int tolerance, Barre barre, boolean bedrock) {
+    record Spawner(boolean actif, double portee, int maximum, int verification, int tolerance, Barre barre, Raisons raisons,
+                   boolean bedrock) {
+    }
+
+    /** Spawner arrêté : barre grise et raison écrite au-dessus. */
+    record Raisons(boolean actif, double portee, int maximum, double ecart, int verification, int attente, double hauteur,
+                   float taille, float tailleLoin) {
     }
 
     record Barre(double largeur, double epaisseur, double distance, double hauteur, Color fond, Color remplissage,
@@ -96,6 +102,10 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
 
     record Banniere(boolean actif, double portee, double hauteur, double hauteurMurale, float taille, boolean aTravers,
                     List<Pattern> ignorer) {
+    }
+
+    record Pupitre(boolean actif, double portee, double hauteur, float taille, boolean auteur, boolean aTravers,
+                   List<Pattern> ignorer, int verification) {
     }
 
     record Jukebox(boolean actif, double portee, double hauteur, boolean titre, double hauteurTitre, float tailleTitre,
@@ -113,7 +123,7 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
         };
     }
 
-    /** Plus grande portée des scènes faites à la demande autour d'un joueur (spawner, bannière, jukebox, crafter). */
+    /** Plus grande portée des scènes faites à la demande autour d'un joueur (spawner, bannière, pupitre, jukebox, crafter). */
     double porteeBlocs() {
         double p = 0;
         if (spawner.actif()) {
@@ -121,6 +131,9 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
         }
         if (banniere.actif()) {
             p = Math.max(p, banniere.portee());
+        }
+        if (pupitre.actif()) {
+            p = Math.max(p, pupitre.portee());
         }
         if (jukebox.actif()) {
             p = Math.max(p, jukebox.portee());
@@ -205,19 +218,20 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
                 l.couleur("spawner.barre.remplissage"), l.bool("spawner.barre.a-travers-les-blocs"),
                 l.entier("spawner.barre.positions", 4, 64), l.entier("spawner.barre.glissement", 0, 59),
                 l.reel("spawner.barre.suivi", 0, 64));
+        Raisons raisons = new Raisons(l.bool("spawner.raison.actif"), l.reel("spawner.raison.portee", 1, 64),
+                l.entier("spawner.raison.maximum-par-joueur", 0, 100), l.reel("spawner.raison.ecart", 0, 16),
+                l.entier("spawner.raison.verification", 1, 1200), l.entier("spawner.raison.attente", 1, 1200),
+                l.reel("spawner.raison.hauteur", -2, 4), l.reel("spawner.raison.taille", 0.1, 4), l.reel("spawner.raison.taille-loin", 0.1, 8));
         Spawner spawner = new Spawner(l.bool("spawner.actif"), l.reel("spawner.portee", 1, 64), l.entier("spawner.maximum-par-joueur", 0, 10000),
-                l.entier("spawner.verification", 1, 200), l.entier("spawner.tolerance", 1, 400), barre, l.bool("spawner.bedrock"));
+                l.entier("spawner.verification", 1, 200), l.entier("spawner.tolerance", 1, 400), barre, raisons, l.bool("spawner.bedrock"));
 
-        List<Pattern> ignorer = new ArrayList<>();
-        for (String s : l.textes("banniere.ignorer")) {
-            try {
-                ignorer.add(Pattern.compile(s));
-            } catch (PatternSyntaxException e) {
-                throw new IllegalArgumentException("banniere.ignorer : « " + s + " » n'est pas une expression valide");
-            }
-        }
         Banniere banniere = new Banniere(l.bool("banniere.actif"), l.reel("banniere.portee", 1, 64), l.reel("banniere.hauteur", -2, 6),
-                l.reel("banniere.hauteur-murale", -2, 6), l.reel("banniere.taille", 0.1, 4), l.bool("banniere.a-travers-les-blocs"), ignorer);
+                l.reel("banniere.hauteur-murale", -2, 6), l.reel("banniere.taille", 0.1, 4), l.bool("banniere.a-travers-les-blocs"),
+                expressions(l, "banniere.ignorer"));
+
+        Pupitre pupitre = new Pupitre(l.bool("pupitre.actif"), l.reel("pupitre.portee", 1, 64), l.reel("pupitre.hauteur", -2, 6),
+                l.reel("pupitre.taille", 0.1, 4), l.bool("pupitre.auteur"), l.bool("pupitre.a-travers-les-blocs"),
+                expressions(l, "pupitre.ignorer"), l.entier("pupitre.verification", 1, 1200));
 
         Jukebox jukebox = new Jukebox(l.bool("jukebox.actif"), l.reel("jukebox.portee", 1, 64), l.reel("jukebox.hauteur", -2, 6),
                 l.bool("jukebox.titre"), l.reel("jukebox.hauteur-titre", -2, 6), l.reel("jukebox.taille-titre", 0.1, 4),
@@ -227,11 +241,23 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
                 l.reel("bloc-musical.distance", 0, 3), l.reel("bloc-musical.taille", 0.1, 4));
 
         double max = Math.max(Math.max(lesTables.portee(), lesConteneurs.portee()), Math.max(crafter.portee(), spawner.portee()));
-        max = Math.max(max, Math.max(banniere.portee(), Math.max(jukebox.portee(), notes.portee())));
-        return new Reglages(joueurs, objets, lesTables, lesConteneurs, crafter, spawner, banniere, jukebox, notes,
+        max = Math.max(max, Math.max(Math.max(banniere.portee(), pupitre.portee()), Math.max(jukebox.portee(), notes.portee())));
+        return new Reglages(joueurs, objets, lesTables, lesConteneurs, crafter, spawner, banniere, pupitre, jukebox, notes,
                 new Etiquettes(l.entier("etiquettes.maximum-par-joueur", 0, 10000), l.couleur("etiquettes.fond"), l.bool("etiquettes.ombre"), orientation(l)),
                 l.entier("blocs.relecture", 20, 72000),
                 l.entier("blocs.verification", 1, 72000), Math.max(1, (int) Math.ceil(max / 16.0)));
+    }
+
+    private static List<Pattern> expressions(Lecteur l, String cle) {
+        List<Pattern> out = new ArrayList<>();
+        for (String s : l.textes(cle)) {
+            try {
+                out.add(Pattern.compile(s));
+            } catch (PatternSyntaxException e) {
+                throw new IllegalArgumentException(cle + " : « " + s + " » n'est pas une expression valide");
+            }
+        }
+        return out;
     }
 
     private static Table table(Lecteur l, String id, String p) {

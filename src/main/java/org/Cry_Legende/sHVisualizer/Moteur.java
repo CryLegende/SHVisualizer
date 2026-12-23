@@ -348,6 +348,7 @@ final class Moteur implements Listener {
             }
             v.scenes.clear();
         }
+        v.raisons.clear();
         java.util.Arrays.fill(v.compte, 0);
         v.monde = null;
         v.aRevoir = true;

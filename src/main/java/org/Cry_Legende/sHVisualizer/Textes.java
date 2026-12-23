@@ -47,6 +47,19 @@ final class Textes {
         return fichier.getStringList(cle);
     }
 
+    /** Les lignes de « cle » en un seul texte, remplacements faits ; vide si la liste est vide ou absente. */
+    Component lignes(String cle, String... remplacements) {
+        StringBuilder texte = new StringBuilder();
+        for (String ligne : liste(cle)) {
+            texte.append(texte.isEmpty() ? "" : "\n").append(ligne);
+        }
+        String s = texte.toString();
+        for (int i = 0; i + 1 < remplacements.length; i += 2) {
+            s = s.replace("{" + remplacements[i] + "}", remplacements[i + 1]);
+        }
+        return composant(s);
+    }
+
     static Component composant(String texte) {
         return LEGACY.deserialize(texte);
     }

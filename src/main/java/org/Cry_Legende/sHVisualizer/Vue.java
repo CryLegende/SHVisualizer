@@ -2,7 +2,9 @@ package org.Cry_Legende.sHVisualizer;
 
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -16,6 +18,8 @@ final class Vue {
     boolean coupe;
     final Set<Scene> scenes = new HashSet<>();
     final int[] compte = new int[Scene.FAMILLES];
+    /** Spawners arrêtés dont il lit la raison. */
+    final List<Scene> raisons = new ArrayList<>(2);
     /** Monde et endroit du dernier passage : rien n'est recalculé tant qu'il n'a pas bougé. */
     UUID monde;
     double px, py, pz;
