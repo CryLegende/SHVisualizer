@@ -128,10 +128,6 @@ final class Tables implements Listener {
         moteur.chaqueTick("tables", this::tic);
     }
 
-    int ouvertes() {
-        return parJoueur.size();
-    }
-
     // ------------------------------------------------------------------ événements
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -257,7 +253,6 @@ final class Tables implements Listener {
         rafraichir(s);
     }
 
-    /** Le bloc dont l'interface est ouverte ; null pour un menu qui n'en est pas un. */
     /** Au-delà, une interface n'est plus celle d'un bloc que le joueur a devant lui. */
     private static final double PROCHE = 16;
 

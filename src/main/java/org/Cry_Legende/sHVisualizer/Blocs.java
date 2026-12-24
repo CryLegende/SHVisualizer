@@ -168,15 +168,6 @@ final class Blocs implements Listener, Moteur.Passage {
         suivis = s;
     }
 
-    int connus() {
-        int n = 0;
-        for (Map<Long, Tranche> m : mondes.values()) {
-            for (Tranche t : m.values()) {
-                n += t.entrees.size();
-            }
-        }
-        return n;
-    }
 
     private static Genre genre(Material m) {
         return switch (m) {

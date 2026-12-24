@@ -3,7 +3,7 @@ package org.Cry_Legende.sHVisualizer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -14,9 +14,6 @@ import java.util.List;
  * texte du jar, une valeur vide posée exprès reste muette.
  */
 final class Textes {
-
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
 
     private final YamlConfiguration fichier;
 
@@ -61,7 +58,7 @@ final class Textes {
     }
 
     static Component composant(String texte) {
-        return LEGACY.deserialize(texte);
+        return Couleurs.composant(texte);
     }
 
     /** Le texte de « cle », où {nom} est remplacé par un composant (un nom traduit par le jeu du joueur, par exemple). */

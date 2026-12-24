@@ -3,6 +3,7 @@ package org.Cry_Legende.sHVisualizer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
+import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Skull;
@@ -72,7 +73,7 @@ final class Notes implements Listener {
             if (instrument.isEmpty()) {
                 instrument = donnees.getInstrument().name().toLowerCase(Locale.ROOT).replace('_', ' ');
             }
-            int id = donnees.getNote().getId();
+            int id = numero(donnees.getNote());
             List<String> noms = textes.liste("bloc-musical.notes");
             String nom = id >= 0 && id < noms.size() ? noms.get(id) : Integer.toString(id);
             texte = Textes.composant(textes.texte("bloc-musical.format", "instrument", instrument))
@@ -100,6 +101,11 @@ final class Notes implements Listener {
             affichees.remove(b, s);
             s.fermer();
         });
+    }
+
+    /** Numéro de la note, de 0 (la plus grave) à 24 : chaque numéro monte d'un demi-ton, le 12 a la hauteur 1. */
+    static int numero(Note note) {
+        return Math.round((float) (12 * Math.log(note.getPitch()) / Math.log(2))) + 12;
     }
 
     /** La couleur que le jeu donne à la particule de cette note. */
