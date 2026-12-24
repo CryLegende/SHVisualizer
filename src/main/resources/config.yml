@@ -142,6 +142,8 @@ objets:
     - TRIPWIRE_HOOK
     - POINTED_DRIPSTONE
     - SULFUR_SPIKE
+    - ICICLE
+    - ICE_CRYSTAL
     - BARRIER
     - LIGHT
     - STRUCTURE_VOID
