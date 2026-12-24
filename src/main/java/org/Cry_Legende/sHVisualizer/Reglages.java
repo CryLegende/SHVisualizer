@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHVisualizer;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Particle;

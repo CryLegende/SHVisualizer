@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHVisualizer;
 
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -32,6 +34,7 @@ public final class SHVisualizer extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         try {
             reglages = lireReglages();
             textes = new Textes(lireTextes());
