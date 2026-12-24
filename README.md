@@ -90,7 +90,7 @@ deux textes se superposent : section `spawner.raison` de `config.yml`, textes da
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
 | `/visuels` | `/visuel` | Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
-| `/shvisualizer reload` | — | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause. | `shvisualizer.admin.reload` |
+| `/shvisualizer reload` | — | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause (au démarrage, celui du jar sert à sa place). | `shvisualizer.admin.reload` |
 | `/shvisualizer info` | — | Affichages en cours, joueurs qui les voient, temps pris par tick et par poste, erreurs s'il y en a eu. | `shvisualizer.admin.info` |
 | `/shvisualizer on\|off <joueur>` | — | Remet ou coupe les affichages d'un joueur connecté : ce qu'appelle un bouton de menu. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
 

@@ -13,7 +13,8 @@
 # pas recalculé.
 #
 # Fichiers : config.yml (ce fichier), messages.yml (tous les textes). Tout se change sans toucher au code, puis
-# /shvisualizer reload. Un fichier invalide ne change rien : le message nomme la ligne en cause.
+# /shvisualizer reload. Un fichier invalide ne change rien : le message nomme la ligne en cause. Au démarrage, celui du jar
+# sert à sa place jusqu'à la correction.
 #
 # Commandes :
 #   /visuels                        Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre).

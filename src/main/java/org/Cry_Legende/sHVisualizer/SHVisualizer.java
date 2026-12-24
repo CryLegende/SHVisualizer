@@ -1,21 +1,21 @@
 package org.Cry_Legende.sHVisualizer;
 
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.FichierYaml;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
@@ -35,13 +35,18 @@ public final class SHVisualizer extends JavaPlugin {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
+        // Un fichier invalide n'éteint pas le plugin : celui du jar sert jusqu'à la correction
         try {
             reglages = lireReglages();
+        } catch (RuntimeException e) {
+            getLogger().severe(e.getMessage() + ". Réglages du jar en attendant : corrigez, puis /shvisualizer reload.");
+            reglages = Reglages.lire(defauts("config.yml"), defauts("config.yml"), getLogger()::warning);
+        }
+        try {
             textes = new Textes(lireTextes());
         } catch (RuntimeException e) {
-            getLogger().severe("Configuration invalide, SHVisualizer s'arrête : " + e.getMessage());
-            getServer().getPluginManager().disablePlugin(this);
-            return;
+            getLogger().severe(e.getMessage() + ". Textes du jar en attendant : corrigez, puis /shvisualizer reload.");
+            textes = new Textes(defauts("messages.yml"));
         }
         Commandes commandes = new Commandes(this);
         for (String nom : List.of("visuels", "shvisualizer")) {
@@ -194,7 +199,8 @@ public final class SHVisualizer extends JavaPlugin {
     }
 
     private YamlConfiguration lireTextes() {
-        return lire("messages.yml");
+        // Un disque ou un instrument absent du jar peut y être ajouté
+        return lire("messages.yml", "jukebox.couleurs", "bloc-musical.instruments");
     }
 
     /**
@@ -204,15 +210,21 @@ public final class SHVisualizer extends JavaPlugin {
     private YamlConfiguration lire(String nom, String... contenus) {
         try {
             return FichierConfig.charger(this, nom, contenus);
-        } catch (Exception e) {
-            String message = String.valueOf(e.getMessage());
-            throw new IllegalArgumentException(nom + " illisible, " + (message.startsWith(nom + " : ") ? message.substring(nom.length() + 3) : message));
+        } catch (InvalidConfigurationException e) {
+            throw new IllegalArgumentException(e.getMessage());
+        } catch (IOException e) {
+            throw new IllegalArgumentException(nom + " illisible : " + e.getMessage());
         }
     }
 
-    private YamlConfiguration defauts(String nom) {
-        InputStream flux = getResource(nom);
-        return flux == null ? new YamlConfiguration() : YamlConfiguration.loadConfiguration(new InputStreamReader(flux, StandardCharsets.UTF_8));
+    private static YamlConfiguration defauts(String nom) {
+        YamlConfiguration y = new YamlConfiguration();
+        try {
+            y.loadFromString(FichierYaml.duJar(nom));
+        } catch (IOException | InvalidConfigurationException ignored) {
+            // fichier du jar toujours valide
+        }
+        return y;
     }
 
     Reglages reglages() {
