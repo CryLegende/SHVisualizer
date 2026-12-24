@@ -33,8 +33,13 @@ final class Commandes implements TabExecutor {
             return true;
         }
         String sous = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (!SOUS_COMMANDES.contains(sous) || !sender.hasPermission("shvisualizer.admin." + sous)) {
-            textes.envoyer(sender, "usage", "sous-commandes", String.join("|", permises(sender)));
+        List<String> permises = permises(sender);
+        if (!permises.contains(sous)) {
+            if (permises.isEmpty() || SOUS_COMMANDES.contains(sous)) {
+                textes.envoyer(sender, "pas-la-permission");
+            } else {
+                textes.envoyer(sender, "usage", "sous-commandes", String.join("|", permises));
+            }
             return true;
         }
         switch (sous) {
@@ -42,9 +47,13 @@ final class Commandes implements TabExecutor {
             case "info" -> plugin.info(sender);
             default -> {
                 // on|off <joueur> : ce que fait le menu des paramètres quand le joueur clique
-                Player cible = args.length < 2 ? null : Bukkit.getPlayerExact(args[1]);
+                if (args.length < 2) {
+                    textes.envoyer(sender, "usage-joueur", "sous-commande", sous);
+                    return true;
+                }
+                Player cible = Bukkit.getPlayerExact(args[1]);
                 if (cible == null) {
-                    textes.envoyer(sender, "joueur-absent", "joueur", args.length < 2 ? "?" : args[1]);
+                    textes.envoyer(sender, "joueur-absent", "joueur", args[1]);
                 } else {
                     plugin.regler(cible, sous.equals("on"));
                 }

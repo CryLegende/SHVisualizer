@@ -17,6 +17,7 @@ commands:
   shvisualizer:
     description: Administration de SHVisualizer.
     usage: /<command> <reload|info|on|off> [joueur]
+    permission: shvisualizer.admin.reload;shvisualizer.admin.info;shvisualizer.admin.on;shvisualizer.admin.off
 
 permissions:
   shvisualizer.visuels:

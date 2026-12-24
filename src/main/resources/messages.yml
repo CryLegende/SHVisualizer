@@ -12,7 +12,9 @@ chat:
   visuels-coupes: "&7&l« &e&lSH &8&l» &7Animations des blocs &ecoupées&7, &e/visuels &7pour les remettre."
   joueur-seulement: "&7&l« &c&lSH &8&l» &7Cette commande se fait &cen jeu&7."
   joueur-absent: "&7&l« &c&lSH &8&l» &7Le joueur &c{joueur} &7n'est pas connecté."
+  pas-la-permission: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la &cpermission&7."
   usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/shvisualizer <{sous-commandes}>"
+  usage-joueur: "&7&l« &e&lSH &8&l» &7Utilisation : &e/shvisualizer {sous-commande} <joueur>"
   reload-ok: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7."
   # {erreur} : le fichier et la ligne en cause
   reload-erreur: "&7&l« &c&lSH &8&l» &7Rien n'a changé, &c{erreur}"
