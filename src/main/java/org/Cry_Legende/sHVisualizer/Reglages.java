@@ -25,7 +25,7 @@ import java.util.regex.PatternSyntaxException;
  * config.yml lu et vérifié une fois. Une valeur absente du fichier du serveur prend celle du fichier du jar ; une
  * valeur fausse arrête la lecture avec le nom de la clé, et l'ancienne configuration reste en place.
  */
-record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
+record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
                 Banniere banniere, Pupitre pupitre, Jukebox jukebox, Notes notes, Etiquettes etiquettes, int relecture,
                 int verificationBlocs, int rayonChunks) {
 
@@ -45,6 +45,10 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
     }
 
     record Joueurs(boolean actifParDefaut, int periode, boolean geste, Set<String> mondesIgnores) {
+    }
+
+    /** Commandes de la console qui suivent le choix du joueur : quand il coupe les affichages, puis quand il les remet. */
+    record Suites(List<String> coupe, List<String> remise) {
     }
 
     record Objets(Set<Material> aPlat, float taillePlat, float tailleVolume, Flottant flottant, Vol vol) {
@@ -157,6 +161,7 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
 
         Joueurs joueurs = new Joueurs(l.bool("joueurs.actif-par-defaut"), l.entier("joueurs.periode", 1, 200),
                 l.bool("joueurs.geste-du-bras"), new HashSet<>(l.textes("joueurs.mondes-ignores")));
+        Suites suites = new Suites(l.textes("effets.a-la-coupure"), l.textes("effets.au-retour"));
 
         Flottant flottant = new Flottant(l.reel("objets.flottant.taille", 0.1, 4), l.reel("objets.flottant.rotation", 0, 8.5f),
                 l.entier("objets.flottant.pas", 2, 100));
@@ -243,7 +248,7 @@ record Reglages(Joueurs joueurs, Objets objets, Tables tables, Conteneurs conten
 
         double max = Math.max(Math.max(lesTables.portee(), lesConteneurs.portee()), Math.max(crafter.portee(), spawner.portee()));
         max = Math.max(max, Math.max(Math.max(banniere.portee(), pupitre.portee()), Math.max(jukebox.portee(), notes.portee())));
-        return new Reglages(joueurs, objets, lesTables, lesConteneurs, crafter, spawner, banniere, pupitre, jukebox, notes,
+        return new Reglages(joueurs, suites, objets, lesTables, lesConteneurs, crafter, spawner, banniere, pupitre, jukebox, notes,
                 new Etiquettes(l.entier("etiquettes.maximum-par-joueur", 0, 10000), l.couleur("etiquettes.fond"), l.bool("etiquettes.ombre"), orientation(l)),
                 l.entier("blocs.relecture", 20, 72000),
                 l.entier("blocs.verification", 1, 72000), Math.max(1, (int) Math.ceil(max / 16.0)));

@@ -41,6 +41,18 @@ class ReglagesTest {
                 ReglagesTest.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8));
     }
 
+    /** Les commandes des autres effets : aucune dans le fichier livré, celles du serveur dans l'ordre écrit. */
+    @Test
+    void commandesDesAutresEffets() {
+        assertTrue(Reglages.lire(jar(), jar(), a -> { }).suites().coupe().isEmpty());
+        YamlConfiguration serveur = jar();
+        serveur.set("effets.a-la-coupure", List.of("particules off {joueur}", "sons off {joueur}"));
+        serveur.set("effets.au-retour", List.of("particules on {joueur}"));
+        Reglages.Suites s = Reglages.lire(serveur, jar(), a -> { }).suites();
+        assertEquals(List.of("particules off {joueur}", "sons off {joueur}"), s.coupe());
+        assertEquals(List.of("particules on {joueur}"), s.remise());
+    }
+
     @Test
     void configParDefautValide() {
         List<String> avertissements = new ArrayList<>();

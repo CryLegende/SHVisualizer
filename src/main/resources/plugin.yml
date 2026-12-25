@@ -9,7 +9,7 @@ softdepend:
 
 commands:
   visuels:
-    description: Coupe ou remet les animations des blocs pour soi.
+    description: Réduit ou remet les effets visuels pour soi.
     usage: /<command>
     permission: shvisualizer.visuels
     aliases:
@@ -21,7 +21,7 @@ commands:
 
 permissions:
   shvisualizer.visuels:
-    description: Couper ou remettre les animations des blocs pour soi (/visuels).
+    description: Réduire ou remettre les effets visuels pour soi (/visuels).
     default: true
   shvisualizer.admin:
     description: Toutes les sous-commandes de /shvisualizer.

@@ -17,7 +17,8 @@
 # sert à sa place jusqu'à la correction.
 #
 # Commandes :
-#   /visuels                        Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre).
+#   /visuels                        Coupe ou remet les effets visuels pour soi (gardé d'une connexion à l'autre) : les
+#                                   affichages de ce plugin, et ceux de la section « effets ».
 #   /shvisualizer reload            Recharge config.yml et messages.yml.
 #   /shvisualizer info              Scènes en cours, joueurs qui les voient et temps pris par le plugin, poste par poste.
 #   /shvisualizer on|off <joueur>   Remet ou coupe les affichages d'un joueur connecté (pour un bouton de menu).
@@ -46,6 +47,13 @@ joueurs:
   geste-du-bras: true
   # Mondes sans aucun affichage
   mondes-ignores: []
+
+effets:
+  # Un seul interrupteur pour tous les effets visuels du serveur : commandes lancées par la console quand un joueur coupe les
+  # affichages (/visuels ou un bouton de menu), puis quand il les remet. {joueur} : son pseudo. Liste vide : les affichages
+  # des blocs seulement. Exemple : "monplugin particules off {joueur}"
+  a-la-coupure: []
+  au-retour: []
 
 objets:
   # Blocs que le jeu dessine comme une image plate (pousse, porte, fleur...) : ils sont posés à plat comme les objets.

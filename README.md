@@ -43,7 +43,7 @@ spawner arrêté) sont écrits sans fond, avec une ombre, et restent droits en s
 
 Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence par un membre du staff caché) ne montrent
 rien.
-Chaque joueur peut couper les affichages pour lui avec `/visuels`.
+Chaque joueur peut couper les affichages pour lui avec `/visuels`. La section `effets` de `config.yml` y joint les autres effets du serveur : un seul interrupteur pour tout ce qui peut ralentir son jeu.
 
 Utilisé sur : **Opale**.
 
@@ -89,7 +89,7 @@ deux textes se superposent : section `spawner.raison` de `config.yml`, textes da
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/visuels` | `/visuel` | Coupe ou remet les affichages pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
+| `/visuels` | `/visuel` | Réduit ou remet les effets visuels pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
 | `/shvisualizer reload` | — | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause (au démarrage, celui du jar sert à sa place). | `shvisualizer.admin.reload` |
 | `/shvisualizer info` | — | Affichages en cours, joueurs qui les voient, temps pris par tick et par poste, erreurs s'il y en a eu. | `shvisualizer.admin.info` |
 | `/shvisualizer on\|off <joueur>` | — | Remet ou coupe les affichages d'un joueur connecté : ce qu'appelle un bouton de menu. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
@@ -98,7 +98,7 @@ deux textes se superposent : section `spawner.raison` de `config.yml`, textes da
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shvisualizer.visuels` | Couper ou remettre ses affichages avec `/visuels`. | `true` |
+| `shvisualizer.visuels` | Réduire ou remettre les effets visuels pour soi (`/visuels`). | `true` |
 | `shvisualizer.admin` | Toute l'administration (parent des quatre suivantes). | `op` |
 | `shvisualizer.admin.reload` | Recharger `config.yml` et `messages.yml`. | `op` |
 | `shvisualizer.admin.info` | Voir l'état et le temps pris par le plugin. | `op` |

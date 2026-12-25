@@ -180,12 +180,34 @@ public final class SHVisualizer extends JavaPlugin {
         return moteur == null ? null : moteur.coupe(joueur);
     }
 
-    /** Coupe ou remet les affichages d'un joueur connecté et le lui dit. */
+    /** Coupe ou remet les affichages d'un joueur connecté, lance les commandes qui suivent le même choix, et le lui dit. */
     void regler(Player p, boolean voir) {
         if (moteur != null) {
             moteur.regler(p, voir);
         }
+        Reglages.Suites suites = reglages.suites();
+        List<String> commandes = voir ? suites.remise() : suites.coupe();
+        if (!commandes.isEmpty()) {
+            String joueur = p.getName();
+            getServer().getGlobalRegionScheduler().execute(this, () -> {
+                for (String c : commandes) {
+                    lancer(c.replace("{joueur}", joueur));
+                }
+            });
+        }
         textes.envoyer(p, voir ? "visuels-actifs" : "visuels-coupes");
+    }
+
+    /** Une commande en panne n'empêche pas les suivantes, et la console la nomme. */
+    private void lancer(String commande) {
+        try {
+            if (getServer().dispatchCommand(getServer().getConsoleSender(), commande)) {
+                return;
+            }
+            getLogger().warning("config.yml, effets : commande inconnue « " + commande + " ».");
+        } catch (RuntimeException e) {
+            getLogger().warning("config.yml, effets : « " + commande + " » a échoué (" + e + ").");
+        }
     }
 
     private Reglages lireReglages() {
