@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHVisualizer;
 
+import org.Cry_Legende.socle.Courbes;
 import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent;
 import io.papermc.paper.event.player.PlayerLoomPatternSelectEvent;
 import io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent;
@@ -682,22 +683,13 @@ final class Tables implements Listener {
         float taille = s.def.taille() * reg.objets().flottant().taille();
         float montee = (float) e.montee();
         s.anim = true;
-        if (t != null) {
-            t.pause = true;
-        }
-        a.display().setTransformation(Poses.flottant(0, montee, 0, t != null ? t.angle : s.angle, taille));
-        a.relancer(e.dureeMontee());
-        s.scene.envoyer(a);
+        glisser(s, a, t, taille, 0, montee, e.dureeMontee());
         double y = s.by + s.def.hauteur();
         effets.particules(s.scene, e.particule(), s.cx, y + montee + 0.25, s.cz, e.quantite(), 0, e.vitesse(), null);
 
         moteur.apres(e.dureeMontee(), () -> {
             if (s.finie) {
                 return;
-            }
-            if (t != null) {
-                t.hauteur = montee;
-                t.pause = false;
             }
             Affichage texte = Affichage.texte(moteur.pont, s.scene.monde, s.cx, y + montee + e.hauteurTexte(), s.cz);
             Poses.etiquette(texte.texte(), e.tailleTexte(), false, reg.etiquettes());
@@ -713,24 +705,45 @@ final class Tables implements Listener {
                 s.scene.retirer(s.texte);
                 s.texte = null;
             }
-            if (t != null) {
-                t.pause = true;
-            }
-            a.display().setTransformation(Poses.flottant(0, 0, 0, t != null ? t.angle : s.angle, taille));
-            a.relancer(e.dureeDescente());
-            s.scene.envoyer(a);
+            glisser(s, a, t, taille, montee, 0, e.dureeDescente());
         });
         moteur.apres(e.dureeMontee() + e.maintien() + e.dureeDescente(), () -> {
             if (s.finie) {
                 return;
             }
-            if (t != null) {
-                t.hauteur = 0;
-                t.pause = false;
-            }
             s.anim = false;
             s.sale = true;
         });
+    }
+
+    /**
+     * L'objet va d'une hauteur à l'autre en partant et en s'arrêtant en douceur, sans cesser de tourner sur lui-même.
+     *
+     * @param t ce qui le fait tourner d'ordinaire, null s'il ne tourne pas : il reprend la main au bout
+     */
+    private void glisser(Session s, Affichage a, Tournant t, float taille, float de, float vers, int duree) {
+        float angle = t != null ? t.prendre() : s.angle, parTick = t != null ? t.parTick() : 0;
+        for (Courbes.Etape e : Courbes.trajet(duree, Courbes.Allure.DOUX)) {
+            Runnable etape = () -> {
+                if (s.finie) {
+                    return;
+                }
+                a.display().setTransformation(Poses.flottant(0, (float) e.entre(de, vers), 0, angle + parTick * (e.depart() + e.duree()), taille));
+                a.relancer(e.duree());
+                s.scene.envoyer(a);
+            };
+            if (e.depart() == 0) {
+                etape.run();
+            } else {
+                moteur.apres(e.depart(), etape);
+            }
+        }
+        if (t != null) {
+            moteur.apres(duree, () -> {
+                t.hauteur = vers;
+                t.reprendre(angle + parTick * duree);
+            });
+        }
     }
 
     /** Une ligne par enchantement, du plus haut niveau au plus bas, puis le prix. Les noms sont traduits par le jeu du joueur. */

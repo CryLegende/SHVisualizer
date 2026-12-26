@@ -19,6 +19,9 @@ final class Tournant {
     /** En pause pendant qu'une autre animation déplace l'objet : deux glissements à la fois se gêneraient. */
     boolean pause;
     boolean fini;
+    /** Tick où l'objet atteint « angle », et numéro de la suite de pas en cours : une reprise abandonne la précédente. */
+    private long arrivee;
+    private int suite;
 
     Tournant(Moteur moteur, Scene scene, Affichage affichage, Reglages.Flottant reglage, float angle, float taille) {
         this.moteur = moteur;
@@ -28,12 +31,32 @@ final class Tournant {
         this.angle = angle;
         this.taille = taille;
         if (reglage.rotation() > 0) {
-            moteur.apres(2, this::pas);
+            moteur.apres(2, () -> pas(0));
         }
     }
 
-    private void pas() {
-        if (fini || scene.fermee) {
+    /** De combien il tourne en un tick. */
+    float parTick() {
+        return (float) Math.toRadians(reglage.rotation());
+    }
+
+    /** Une autre animation prend l'objet : elle le fait tourner à la même allure, à partir de l'angle rendu. */
+    float prendre() {
+        pause = true;
+        return angle - parTick() * Math.max(0, arrivee - moteur.tick());
+    }
+
+    /** L'autre animation est finie et a laissé l'objet à cet angle : il continue de tourner aussitôt. */
+    void reprendre(float angle) {
+        this.angle = angle % TOUR;
+        pause = false;
+        if (reglage.rotation() > 0) {
+            pas(++suite);
+        }
+    }
+
+    private void pas(int suite) {
+        if (fini || scene.fermee || suite != this.suite) {
             return;
         }
         if (!pause && !scene.spectateurs.isEmpty()) {
@@ -41,7 +64,8 @@ final class Tournant {
             affichage.display().setTransformation(Poses.flottant(0, hauteur, 0, angle, taille));
             affichage.relancer(reglage.pas());
             scene.envoyer(affichage);
+            arrivee = moteur.tick() + reglage.pas();
         }
-        moteur.apres(reglage.pas(), this::pas);
+        moteur.apres(reglage.pas(), () -> pas(suite));
     }
 }

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHVisualizer;
 
+import org.Cry_Legende.socle.Courbes;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -681,6 +682,8 @@ final class Blocs implements Listener, Moteur.Passage {
         private final Affichage fond, barre;
         private final Reglages.Barre r;
         private final boolean bedrock;
+        /** En combien d'étapes la barre change de côté. */
+        private static final int ETAPES = 3;
         private final Map<Vue, Integer> places = new HashMap<>();
         private boolean premier = true, visible;
         private int delaiVu, total = 1;
@@ -1114,11 +1117,10 @@ final class Blocs implements Listener, Moteur.Passage {
             double haut = p[1] + plugin.reglages().spawner().raisons().hauteur();
             List<Object> paquets = new ArrayList<>(6);
             if (moteur.pont.deplace()) {
-                paquets.add(moteur.pont.deplacement(fond.id, p[0], p[1], p[2]));
-                paquets.add(moteur.pont.deplacement(barre.id, p[0], p[1], p[2]));
-                if (lit) {
-                    paquets.add(moteur.pont.deplacement(texte.id, p[0], haut, p[2]));
-                }
+                double[] avant = point(place);
+                double de = Math.atan2(avant[2] - z, avant[0] - x);
+                contourner(v, nouvelle, de, Math.IEEEremainder(Math.atan2(p[2] - z, p[0] - x) - de, 2 * Math.PI), 1);
+                return;
             } else {
                 // ce serveur ne sait pas déplacer : la barre réapparaît à sa nouvelle place, sous les mêmes numéros
                 fond.apparition(paquets, p[0], p[1], p[2]);
@@ -1128,6 +1130,30 @@ final class Blocs implements Listener, Moteur.Passage {
                 }
             }
             moteur.envoyer(v, moteur.pont.lot(paquets));
+        }
+
+        /**
+         * La barre fait le tour du bloc jusqu'à sa nouvelle place, en partant et en s'arrêtant en douceur : une étape dure ce que
+         * le jeu met à la glisser. Un nouveau changement de côté abandonne celui-ci.
+         */
+        private void contourner(Vue v, int place, double de, double angle, int etape) {
+            Integer visee = places.get(v);
+            if (visee == null || visee != place || !spectateurs.contains(v)) {
+                return;
+            }
+            double a = de + angle * Courbes.Allure.DOUX.part(etape / (double) ETAPES);
+            double[] fin = point(place);
+            double px = etape == ETAPES ? fin[0] : x + Math.cos(a) * r.distance(), pz = etape == ETAPES ? fin[2] : z + Math.sin(a) * r.distance();
+            List<Object> paquets = new ArrayList<>(3);
+            paquets.add(moteur.pont.deplacement(fond.id, px, fin[1], pz));
+            paquets.add(moteur.pont.deplacement(barre.id, px, fin[1], pz));
+            if (lecteurs.contains(v)) {
+                paquets.add(moteur.pont.deplacement(texte.id, px, fin[1] + plugin.reglages().spawner().raisons().hauteur(), pz));
+            }
+            moteur.envoyer(v, moteur.pont.lot(paquets));
+            if (etape < ETAPES) {
+                moteur.apres(Math.max(1, r.glissement()), () -> contourner(v, place, de, angle, etape + 1));
+            }
         }
 
         /**
