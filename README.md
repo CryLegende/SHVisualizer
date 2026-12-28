@@ -43,7 +43,7 @@ spawner arrêté) sont écrits sans fond, avec une ombre, et restent droits en s
 
 Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence par un membre du staff caché) ne montrent
 rien.
-Chaque joueur peut couper les affichages pour lui avec `/visuels`. La section `effets` de `config.yml` y joint les autres effets du serveur : un seul interrupteur pour tout ce qui peut ralentir son jeu.
+Chaque joueur peut couper les affichages pour lui avec `/visuels`. La section `effets` de `config.yml` y joint les autres effets du serveur : un seul interrupteur pour tout ce qui peut ralentir son jeu. Un effet ajouté à cette liste vaut aussi pour ceux qui avaient déjà coupé les leurs.
 
 Utilisé sur : **Opale**.
 

@@ -52,6 +52,9 @@ effets:
   # Un seul interrupteur pour tous les effets visuels du serveur : commandes lancées par la console quand un joueur coupe les
   # affichages (/visuels ou un bouton de menu), puis quand il les remet. {joueur} : son pseudo. Liste vide : les affichages
   # des blocs seulement. Exemple : "monplugin particules off {joueur}"
+  # Une commande ajoutée à « a-la-coupure » vaut aussi pour ceux qui avaient déjà coupé leurs effets : elle est lancée pour eux au
+  # /shvisualizer reload, ou à leur prochaine connexion. Une commande qu'on en retire reste dans « au-retour », sinon ces joueurs ne
+  # retrouvent plus cet effet.
   a-la-coupure: []
   au-retour: []
 

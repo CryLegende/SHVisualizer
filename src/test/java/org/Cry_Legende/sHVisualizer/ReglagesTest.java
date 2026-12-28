@@ -53,6 +53,15 @@ class ReglagesTest {
         assertEquals(List.of("particules on {joueur}"), s.remise());
     }
 
+    /** Un effet ajouté à la liste est le seul lancé pour qui avait déjà coupé les siens ; en retirer un ne lance rien. */
+    @Test
+    void effetAjouteApresCoupure() {
+        Reglages.Suites s = new Reglages.Suites(List.of("a off {joueur}", "b off {joueur}", "c off {joueur}"), List.of());
+        assertEquals(List.of("c off {joueur}"), s.neufs(List.of("b off {joueur}", "a off {joueur}")));
+        assertEquals(s.coupe(), s.neufs(List.of()));
+        assertTrue(s.neufs(List.of("a off {joueur}", "b off {joueur}", "c off {joueur}", "retiree off {joueur}")).isEmpty());
+    }
+
     @Test
     void configParDefautValide() {
         List<String> avertissements = new ArrayList<>();

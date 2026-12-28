@@ -182,20 +182,26 @@ public final class SHVisualizer extends JavaPlugin {
 
     /** Coupe ou remet les affichages d'un joueur connecté, lance les commandes qui suivent le même choix, et le lui dit. */
     void regler(Player p, boolean voir) {
+        Reglages.Suites suites = reglages.suites();
         if (moteur != null) {
             moteur.regler(p, voir);
+            moteur.noter(p, voir ? null : suites.coupe());
         }
-        Reglages.Suites suites = reglages.suites();
-        List<String> commandes = voir ? suites.remise() : suites.coupe();
-        if (!commandes.isEmpty()) {
-            String joueur = p.getName();
-            getServer().getGlobalRegionScheduler().execute(this, () -> {
-                for (String c : commandes) {
-                    lancer(c.replace("{joueur}", joueur));
-                }
-            });
-        }
+        lancer(p, voir ? suites.remise() : suites.coupe());
         textes.envoyer(p, voir ? "visuels-actifs" : "visuels-coupes");
+    }
+
+    /** Lance par la console les commandes qui suivent le choix de ce joueur. */
+    void lancer(Player p, List<String> commandes) {
+        if (commandes.isEmpty()) {
+            return;
+        }
+        String joueur = p.getName();
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            for (String c : commandes) {
+                lancer(c.replace("{joueur}", joueur));
+            }
+        });
     }
 
     /** Une commande en panne n'empêche pas les suivantes, et la console la nomme. */

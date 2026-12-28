@@ -36,6 +36,9 @@ final class Moteur implements Listener {
     /** Un joueur garde une scène jusqu'à cette distance au-delà de sa portée, pour ne pas clignoter à la limite. */
     private static final double MARGE = 2.0;
 
+    /** Ticks entre l'arrivée d'un joueur et la coupure des effets ajoutés depuis qu'il a coupé les siens. */
+    private static final long RATTRAPAGE = 100L;
+
     /** Un module qui fabrique ses scènes à la demande, quand un joueur s'en approche. */
     interface Passage {
         void autour(Vue vue, Location ou);
@@ -51,6 +54,8 @@ final class Moteur implements Listener {
     final SHVisualizer plugin;
     final Pont pont;
     private final NamespacedKey cleCoupe;
+    /** Les commandes de « effets » déjà lancées pour ce joueur depuis qu'il a coupé ses effets. */
+    private final NamespacedKey cleEffets;
     private final ConcurrentLinkedQueue<Runnable> file = new ConcurrentLinkedQueue<>();
     private final PriorityQueue<Tache> taches = new PriorityQueue<>();
     private final Map<UUID, Vue> vues = new HashMap<>();
@@ -81,6 +86,7 @@ final class Moteur implements Listener {
         this.plugin = plugin;
         this.pont = pont;
         this.cleCoupe = new NamespacedKey(plugin, "coupe");
+        this.cleEffets = new NamespacedKey(plugin, "effets");
         for (Player p : Bukkit.getOnlinePlayers()) {
             arrivee(p);
         }
@@ -197,6 +203,36 @@ final class Moteur implements Listener {
         if (ancienne != null) {
             detacher(ancienne, false);
         }
+        if (coupe) {
+            rattraper(p);
+        }
+    }
+
+    /**
+     * Un effet ajouté à la liste depuis que ce joueur a coupé les siens est coupé aussi, sans qu'il y retouche. Quelques
+     * secondes après son arrivée : les autres plugins ont alors lu ce qu'ils savent de lui.
+     */
+    private void rattraper(Player p) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline() || !Boolean.TRUE.equals(coupes.get(p.getUniqueId()))) {
+                return;
+            }
+            List<String> deja = p.getPersistentDataContainer().getOrDefault(cleEffets, PersistentDataType.LIST.strings(), List.of());
+            List<String> neufs = plugin.reglages().suites().neufs(deja);
+            if (!neufs.isEmpty()) {
+                noter(p, plugin.reglages().suites().coupe());
+                plugin.lancer(p, neufs);
+            }
+        }, RATTRAPAGE);
+    }
+
+    /** Retient les commandes lancées pour un joueur qui a coupé ses effets ; {@code null} : il les a remis. */
+    void noter(Player p, List<String> commandes) {
+        if (commandes == null) {
+            p.getPersistentDataContainer().remove(cleEffets);
+        } else {
+            p.getPersistentDataContainer().set(cleEffets, PersistentDataType.LIST.strings(), commandes);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -287,6 +323,9 @@ final class Moteur implements Listener {
     void toutRevoir() {
         for (Vue v : vues.values()) {
             v.aRevoir = true;
+            if (v.coupe) {
+                rattraper(v.joueur);
+            }
         }
     }
 

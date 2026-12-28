@@ -49,6 +49,11 @@ record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Co
 
     /** Commandes de la console qui suivent le choix du joueur : quand il coupe les affichages, puis quand il les remet. */
     record Suites(List<String> coupe, List<String> remise) {
+
+        /** Les effets ajoutés à la coupure depuis celles déjà lancées pour un joueur. */
+        List<String> neufs(java.util.Collection<String> deja) {
+            return coupe.stream().filter(c -> !deja.contains(c)).toList();
+        }
     }
 
     record Objets(Set<Material> aPlat, float taillePlat, float tailleVolume, Flottant flottant, Vol vol) {
