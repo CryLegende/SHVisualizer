@@ -2,6 +2,7 @@ package org.Cry_Legende.sHVisualizer;
 
 import org.Cry_Legende.socle.FichierConfig;
 import org.Cry_Legende.socle.FichierYaml;
+import org.Cry_Legende.socle.Rideau;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -35,6 +36,8 @@ public final class SHVisualizer extends JavaPlugin {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
+        // ce que montre le plugin n'est plus dessiné derrière un mur
+        Rideau.tirer(this);
         // Un fichier invalide n'éteint pas le plugin : celui du jar sert jusqu'à la correction
         try {
             reglages = lireReglages();
