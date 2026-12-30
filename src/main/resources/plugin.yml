@@ -6,6 +6,8 @@ author: Cry_Legende
 description: Montre aux joueurs autour ce qui se passe dans les blocs, avec des display envoyés par paquets.
 softdepend:
   - PlaceholderAPI
+  - packetevents
+  - ViaVersion
 
 commands:
   visuels:
@@ -16,8 +18,8 @@ commands:
       - visuel
   shvisualizer:
     description: Administration de SHVisualizer.
-    usage: /<command> <reload|info|on|off> [joueur]
-    permission: shvisualizer.admin.reload;shvisualizer.admin.info;shvisualizer.admin.on;shvisualizer.admin.off
+    usage: /<command> <reload|info|ask|on|off> [joueur]
+    permission: shvisualizer.admin.reload;shvisualizer.admin.info;shvisualizer.admin.ask;shvisualizer.admin.on;shvisualizer.admin.off
 
 permissions:
   shvisualizer.visuels:
@@ -29,6 +31,7 @@ permissions:
     children:
       shvisualizer.admin.reload: true
       shvisualizer.admin.info: true
+      shvisualizer.admin.ask: true
       shvisualizer.admin.on: true
       shvisualizer.admin.off: true
   shvisualizer.admin.reload:
@@ -36,6 +39,9 @@ permissions:
     default: op
   shvisualizer.admin.info:
     description: Voir les affichages en cours et le temps pris par le plugin.
+    default: op
+  shvisualizer.admin.ask:
+    description: Demander à un joueur s'il veut réduire ses effets visuels.
     default: op
   shvisualizer.admin.on:
     description: Remettre les affichages à un joueur.

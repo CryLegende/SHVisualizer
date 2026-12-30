@@ -194,10 +194,15 @@ final class Moteur implements Listener {
 
     // ------------------------------------------------------------------ joueurs
 
-    private void arrivee(Player p) {
-        boolean coupe = p.getPersistentDataContainer().has(cleCoupe, PersistentDataType.BYTE)
+    /** Le choix gardé sur ce joueur : a-t-il réduit ses effets ? */
+    boolean reduit(Player p) {
+        return p.getPersistentDataContainer().has(cleCoupe, PersistentDataType.BYTE)
                 ? p.getPersistentDataContainer().get(cleCoupe, PersistentDataType.BYTE) != 0
                 : !plugin.reglages().joueurs().actifParDefaut();
+    }
+
+    private void arrivee(Player p) {
+        boolean coupe = reduit(p);
         coupes.put(p.getUniqueId(), coupe);
         Vue ancienne = vues.put(p.getUniqueId(), new Vue(p, coupe, tours++));
         if (ancienne != null) {
@@ -222,6 +227,8 @@ final class Moteur implements Listener {
             if (!neufs.isEmpty()) {
                 noter(p, plugin.reglages().suites().coupe());
                 plugin.lancer(p, neufs);
+                // il avait choisi une réduction plus légère que celle d'aujourd'hui : il l'apprend
+                plugin.textes().envoyer(p, "visuels-plus-reduits");
             }
         }, RATTRAPAGE);
     }
@@ -308,6 +315,9 @@ final class Moteur implements Listener {
         UUID id = p.getUniqueId();
         coupes.put(id, !voir);
         plusTard(() -> {
+            if (p.isOnline() && Boolean.valueOf(!voir).equals(coupes.get(id))) {
+                plugin.alleger(p, !voir);
+            }
             Vue v = vues.get(id);
             if (v != null && v.joueur == p && v.coupe == voir) {
                 v.coupe = !voir;

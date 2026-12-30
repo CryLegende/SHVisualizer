@@ -17,16 +17,18 @@
 # sert à sa place jusqu'à la correction.
 #
 # Commandes :
-#   /visuels                        Coupe ou remet les effets visuels pour soi (gardé d'une connexion à l'autre) : les
-#                                   affichages de ce plugin, et ceux de la section « effets ».
+#   /visuels                        Réduit ou remet les effets visuels pour soi (gardé d'une connexion à l'autre) : les
+#                                   affichages de ce plugin, et ceux des sections « effets » et « allegement ». Avant de
+#                                   réduire, une fenêtre dit au joueur ce qu'il va perdre (messages.yml, avertissement).
 #   /shvisualizer reload            Recharge config.yml et messages.yml.
 #   /shvisualizer info              Scènes en cours, joueurs qui les voient et temps pris par le plugin, poste par poste.
-#   /shvisualizer on|off <joueur>   Remet ou coupe les affichages d'un joueur connecté (pour un bouton de menu).
+#   /shvisualizer ask <joueur>      Ouvre cette fenêtre chez un joueur (pour un bouton de menu).
+#   /shvisualizer on|off <joueur>   Remet ou réduit les effets d'un joueur connecté, sans rien lui demander.
 #
 # Permissions :
 #   shvisualizer.visuels                /visuels (tous les joueurs).
 #   shvisualizer.admin                  Toutes les sous-commandes de /shvisualizer.
-#   shvisualizer.admin.<sous-commande>  reload, info, on, off.
+#   shvisualizer.admin.<sous-commande>  reload, info, ask, on, off.
 #
 # Placeholder (PlaceholderAPI) :
 #   %shvisualizer_status%     enabled si le joueur voit les affichages, disabled s'il les a coupés.
@@ -57,6 +59,52 @@ effets:
   # retrouvent plus cet effet.
   a-la-coupure: []
   au-retour: []
+
+# Ce que ce plugin retire lui-même chez un joueur qui a réduit ses effets, dans ce que le serveur lui envoie. Rien ne change
+# dans le monde, ni chez les autres joueurs. Il faut packetevents.
+allegement:
+  # Chunks envoyés autour de lui au plus, même s'il en demande davantage (2 au moins). 0 : la distance du monde.
+  distance-de-vue: 6
+  # Pas de pluie ni de neige qui tombe
+  sans-pluie: true
+  # Ni reflet d'enchantement sur ce que portent les autres : chaque pièce brillante est dessinée deux fois
+  sans-reflets: true
+  # Mondes où il ne voit pas l'armure des autres joueurs (leurs objets en main restent). Seulement là où l'on ne se bat pas.
+  mondes-sans-armures: []
+  particules:
+    # Aucune au-delà de cette distance
+    portee: 16
+    # Nombre par envoi, puis envois par seconde, au plus
+    quantite: 4
+    par-seconde: 60
+    # Particules jamais retirées (noms du jeu), si l'une d'elles annonce un danger par exemple
+    toujours: []
+  # Blocs que le jeu redessine à chaque image d'après leur contenu : sur une grosse île, ce sont eux qui coûtent le plus.
+  contenus:
+    # Distance en deçà de laquelle ils restent entiers (4 au moins)
+    portee: 16
+    # Ceux qui disparaissent plus loin, et reviennent quand il approche (noms du jeu des blocs à contenu)
+    disparaissent:
+      - sign
+      - hanging_sign
+      - banner
+      - skull
+      - decorated_pot
+      - copper_golem_statue
+      - bell
+      - conduit
+    # Ceux qui restent, mais sans ce qu'ils montrent : objets d'une étagère ou d'un feu de camp, mob d'un spawner, livre, rayon
+    # d'une balise
+    se-vident:
+      - shelf
+      - campfire
+      - mob_spawner
+      - trial_spawner
+      - vault
+      - enchanting_table
+      - lectern
+      - brushable_block
+      - beacon
 
 objets:
   # Blocs que le jeu dessine comme une image plate (pousse, porte, fleur...) : ils sont posés à plat comme les objets.

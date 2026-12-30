@@ -10,6 +10,8 @@
 chat:
   visuels-actifs: "&7&l« &a&lSH &8&l» &7Effets visuels &aactivés&7."
   visuels-coupes: "&7&l« &e&lSH &8&l» &7Effets visuels &eréduits&7, &e/visuels &7pour les remettre."
+  # Écrit une fois à un joueur qui avait déjà réduit ses effets, quand la réduction en retire davantage qu'avant
+  visuels-plus-reduits: "&7&l« &e&lSH &8&l» &7Effets &eplus réduits &7qu'avant, &e/visuels &7pour changer."
   joueur-seulement: "&7&l« &c&lSH &8&l» &7Cette commande se fait &cen jeu&7."
   joueur-absent: "&7&l« &c&lSH &8&l» &7Le joueur &c{joueur} &7n'est pas connecté."
   pas-la-permission: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la &cpermission&7."
@@ -20,6 +22,8 @@ chat:
   reload-erreur: "&7&l« &c&lSH &8&l» &7Rien n'a changé, &c{erreur}"
   # {scenes} affichages en cours · {vues} fois montrés · {joueurs} joueurs connectés, dont {coupes} les ont coupés
   info: "&7&l« &e&lSH &8&l» &e{scenes} &7affichage(s), montrés &e{vues} &7fois à &e{joueurs} &7joueur(s) &8({coupes} les ont coupés)"
+  # {joueurs} joueurs aux effets réduits · {contenus} panneaux, têtes, étagères… cachés chez eux au loin
+  info-alleges: "&7&l« &e&lSH &8&l» &e{joueurs} &7joueur(s) allégé(s), &e{contenus} &7bloc(s) à contenu cachés chez eux."
   # {moyenne} {pire} : microsecondes par tick sur la dernière minute (un tick dure 50 000 microsecondes)
   info-cout: "&7&l« &e&lSH &8&l» &7Temps pris par tick : &e{moyenne} µs &7en moyenne, &e{pire} µs &7au pire, sur 50 000."
   # Le même par poste : événements reçus, animations en cours, tables ouvertes, blocs relus, passage des joueurs
@@ -28,6 +32,21 @@ chat:
   info-erreurs: "&7&l« &6&lSH &8&l» &6{erreurs} &7erreur(s) d'affichage depuis le chargement, détail dans la console."
   # {raison} : ce qui manque sur ce serveur
   info-arrete: "&7&l« &c&lSH &8&l» &7Aucun affichage : &c{raison}"
+
+# Fenêtre ouverte par /visuels avant de réduire les effets : un paragraphe par ligne. Tenez la liste à jour avec config.yml.
+avertissement:
+  texte:
+    - "&7&l« &6&lSkyHand &8&l»\n&fRéduire les effets visuels ?"
+    - "&7Le jeu devient &abien plus fluide &7sur un petit ordinateur,\n&7mais il est &6beaucoup moins beau&7."
+    - "&7Vous ne verrez plus :\n&fles compagnons, les ailes et les particules des autres\n&fleurs titres, et leur armure au spawn\n&fles décorations animées et les scènes en plein écran\n&fles panneaux, têtes et bannières éloignés\n&fle paysage lointain"
+    - "&7Vous pourrez tout remettre avec &e/visuels&7."
+    - "&7Le jeu rame encore ? Dans ses options graphiques,\n&7choisissez le préréglage &eRapides&7."
+  reduire: "&6Réduire les effets"
+  garder: "&aGarder les effets"
+  # À la place de la fenêtre, pour une version du jeu trop ancienne : les lignes, puis celle qui se clique
+  chat:
+    - "&7&l« &6&lSH &8&l» &7Réduire les effets rend le jeu &6beaucoup moins beau&7."
+  chat-confirmer: "&8 • &e[Réduire quand même] &7(Clic)"
 
 # Table d'enchantement : lignes écrites au-dessus de l'objet enchanté
 enchantement:

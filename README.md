@@ -43,7 +43,23 @@ spawner arrêté) sont écrits sans fond, avec une ombre, et restent droits en s
 
 Les gestes d'un joueur invisible (vanish, mode spectateur, coffre ouvert en silence par un membre du staff caché) ne montrent
 rien.
-Chaque joueur peut couper les affichages pour lui avec `/visuels`. La section `effets` de `config.yml` y joint les autres effets du serveur : un seul interrupteur pour tout ce qui peut ralentir son jeu. Un effet ajouté à cette liste vaut aussi pour ceux qui avaient déjà coupé les leurs.
+
+## Un jeu plus léger : `/visuels`
+
+Un joueur dont l'ordinateur rame réduit d'un coup tout ce qui peut le ralentir. Une fenêtre lui dit d'abord ce qu'il va perdre et lui
+demande de confirmer (texte dans `messages.yml`, section `avertissement`) ; `/visuels` remet tout. La section `effets` de `config.yml` y joint les autres effets du serveur : un seul interrupteur pour tout ce qui peut ralentir son jeu. Un effet ajouté à cette liste vaut aussi pour ceux qui avaient déjà coupé les leurs.
+
+La section `allegement` dit ce que le plugin retire lui-même, en triant ce que le serveur envoie à ce joueur (il faut `packetevents`) :
+
+| Retiré chez lui | Pourquoi |
+| --- | --- |
+| Panneaux, bannières, têtes, objets des étagères, mobs des spawners… à plus de 16 blocs | Le jeu les redessine à chaque image. Sur une grosse île ou au spawn, ce sont les blocs qui coûtent le plus. Ils reviennent quand il approche. |
+| Terrain au-delà de 6 chunks | Moins à charger, à dessiner et à garder en mémoire. |
+| Reflets d'enchantement sur les autres joueurs, leur armure dans les mondes choisis | Chaque pièce est un corps de plus à dessiner, deux avec un reflet. |
+| Particules lointaines, trop nombreuses ou trop fréquentes | Une foule en lance des centaines. |
+| Pluie et neige qui tombent | |
+
+Rien ne change dans le monde ni chez les autres joueurs. Pour ceux qui n'ont rien réduit, aucun paquet n'est ouvert.
 
 Utilisé sur : **Opale**.
 
@@ -82,26 +98,28 @@ deux textes se superposent : section `spawner.raison` de `config.yml`, textes da
 
 ## Dépendances
 
-- Optionnelles : `PlaceholderAPI` (`%shvisualizer_status%` vaut `enabled` ou `disabled` selon le choix du joueur, pour un
+- Optionnelles : `packetevents` (section `allegement`), `ViaVersion` (version du jeu, pour la fenêtre), `PlaceholderAPI` (`%shvisualizer_status%` vaut `enabled` ou `disabled` selon le choix du joueur, pour un
   bouton de menu)
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/visuels` | `/visuel` | Réduit ou remet les effets visuels pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
+| `/visuels` | `/visuel` | Réduit, après confirmation, ou remet les effets visuels pour soi (gardé d'une connexion à l'autre). | `shvisualizer.visuels` |
 | `/shvisualizer reload` | — | Recharge `config.yml` et `messages.yml`. Un fichier invalide ne change rien, le message dit la clé en cause (au démarrage, celui du jar sert à sa place). | `shvisualizer.admin.reload` |
 | `/shvisualizer info` | — | Affichages en cours, joueurs qui les voient, temps pris par tick et par poste, erreurs s'il y en a eu. | `shvisualizer.admin.info` |
-| `/shvisualizer on\|off <joueur>` | — | Remet ou coupe les affichages d'un joueur connecté : ce qu'appelle un bouton de menu. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
+| `/shvisualizer ask <joueur>` | — | Ouvre la fenêtre de confirmation chez un joueur : ce qu'appelle un bouton de menu. | `shvisualizer.admin.ask` |
+| `/shvisualizer on\|off <joueur>` | — | Remet ou réduit les effets d'un joueur connecté, sans rien lui demander. | `shvisualizer.admin.on`, `shvisualizer.admin.off` |
 
 ## Permissions
 
 | Permission | Description | Par défaut |
 |---|---|---|
 | `shvisualizer.visuels` | Réduire ou remettre les effets visuels pour soi (`/visuels`). | `true` |
-| `shvisualizer.admin` | Toute l'administration (parent des quatre suivantes). | `op` |
+| `shvisualizer.admin` | Toute l'administration (parent des cinq suivantes). | `op` |
 | `shvisualizer.admin.reload` | Recharger `config.yml` et `messages.yml`. | `op` |
 | `shvisualizer.admin.info` | Voir l'état et le temps pris par le plugin. | `op` |
+| `shvisualizer.admin.ask` | Demander à un joueur s'il veut réduire ses effets. | `op` |
 | `shvisualizer.admin.on` | Remettre les affichages d'un joueur. | `op` |
 | `shvisualizer.admin.off` | Couper les affichages d'un joueur. | `op` |
 

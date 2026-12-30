@@ -13,7 +13,7 @@ import java.util.Locale;
 /** /visuels pour les joueurs, /shvisualizer pour l'administration. */
 final class Commandes implements TabExecutor {
 
-    private static final List<String> SOUS_COMMANDES = List.of("reload", "info", "on", "off");
+    private static final List<String> SOUS_COMMANDES = List.of("reload", "info", "ask", "on", "off");
 
     private final SHVisualizer plugin;
 
@@ -27,8 +27,12 @@ final class Commandes implements TabExecutor {
         if (command.getName().equals("visuels")) {
             if (!(sender instanceof Player p)) {
                 textes.envoyer(sender, "joueur-seulement");
+            } else if (!plugin.voit(p)) {
+                plugin.regler(p, true);
+            } else if (args.length > 0 && args[0].equalsIgnoreCase("confirmer")) {
+                plugin.regler(p, false);
             } else {
-                plugin.regler(p, !plugin.voit(p));
+                plugin.avertir(p);
             }
             return true;
         }
@@ -46,7 +50,7 @@ final class Commandes implements TabExecutor {
             case "reload" -> plugin.recharger(sender);
             case "info" -> plugin.info(sender);
             default -> {
-                // on|off <joueur> : ce que fait le menu des paramètres quand le joueur clique
+                // ask|on|off <joueur> : ce que fait le menu des paramètres quand le joueur clique (ask demande avant de réduire)
                 if (args.length < 2) {
                     textes.envoyer(sender, "usage-joueur", "sous-commande", sous);
                     return true;
@@ -54,6 +58,10 @@ final class Commandes implements TabExecutor {
                 Player cible = Bukkit.getPlayerExact(args[1]);
                 if (cible == null) {
                     textes.envoyer(sender, "joueur-absent", "joueur", args[1]);
+                } else if (sous.equals("ask")) {
+                    if (plugin.voit(cible)) {
+                        plugin.avertir(cible);
+                    }
                 } else {
                     plugin.regler(cible, sous.equals("on"));
                 }
@@ -84,7 +92,7 @@ final class Commandes implements TabExecutor {
                     out.add(s);
                 }
             }
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("on") || args[0].equalsIgnoreCase("off"))
+        } else if (args.length == 2 && List.of("ask", "on", "off").contains(args[0].toLowerCase(Locale.ROOT))
                 && sender.hasPermission("shvisualizer.admin." + args[0].toLowerCase(Locale.ROOT))) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))) {

@@ -25,7 +25,7 @@ import java.util.regex.PatternSyntaxException;
  * config.yml lu et vérifié une fois. Une valeur absente du fichier du serveur prend celle du fichier du jar ; une
  * valeur fausse arrête la lecture avec le nom de la clé, et l'ancienne configuration reste en place.
  */
-record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
+record Reglages(Joueurs joueurs, Suites suites, Allegement allegement, Objets objets, Tables tables, Conteneurs conteneurs, Crafter crafter, Spawner spawner,
                 Banniere banniere, Pupitre pupitre, Jukebox jukebox, Notes notes, Etiquettes etiquettes, int relecture,
                 int verificationBlocs, int rayonChunks) {
 
@@ -54,6 +54,36 @@ record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Co
         List<String> neufs(java.util.Collection<String> deja) {
             return coupe.stream().filter(c -> !deja.contains(c)).toList();
         }
+    }
+
+    /**
+     * Ce que le plugin retire lui-même chez un joueur qui a réduit ses effets ({@link org.Cry_Legende.sHVisualizer.Allegement}).
+     *
+     * @param distanceDeVue  chunks envoyés autour de lui, 0 pour ne pas y toucher
+     * @param disparaissent  types de blocs à contenu qui disparaissent au loin
+     * @param seVident       ceux dont seul le contenu disparaît
+     * @param porteeContenus  distance en deçà de laquelle ils restent entiers
+     */
+    record Allegement(int distanceDeVue, boolean pluie, boolean reflets, Set<String> mondesSansArmures, Particules particules,
+                      double porteeContenus, Set<String> disparaissent, Set<String> seVident) {
+
+        /** Les chunks déjà chez lui doivent-ils repasser quand il change d'avis ? */
+        boolean chunks() {
+            return distanceDeVue > 0 || !disparaissent.isEmpty() || !seVident.isEmpty();
+        }
+    }
+
+    /** @param toujours particules jamais retirées, noms du jeu */
+    record Particules(double portee, int quantite, int parSeconde, Set<String> toujours) {
+    }
+
+    private static Set<String> noms(List<String> textes) {
+        Set<String> out = new HashSet<>();
+        for (String s : textes) {
+            String n = s.strip().toLowerCase(Locale.ROOT);
+            out.add(n.startsWith("minecraft:") ? n.substring("minecraft:".length()) : n);
+        }
+        return Set.copyOf(out);
     }
 
     record Objets(Set<Material> aPlat, float taillePlat, float tailleVolume, Flottant flottant, Vol vol) {
@@ -168,6 +198,16 @@ record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Co
                 l.bool("joueurs.geste-du-bras"), new HashSet<>(l.textes("joueurs.mondes-ignores")));
         Suites suites = new Suites(l.textes("effets.a-la-coupure"), l.textes("effets.au-retour"));
 
+        String a = "allegement.";
+        Allegement allegement = new Allegement(l.entier(a + "distance-de-vue", 0, 32), l.bool(a + "sans-pluie"), l.bool(a + "sans-reflets"),
+                Set.copyOf(l.textes(a + "mondes-sans-armures")),
+                new Particules(l.reel(a + "particules.portee", 0, 512), l.entier(a + "particules.quantite", 0, 10000),
+                        l.entier(a + "particules.par-seconde", 0, 100000), noms(l.textes(a + "particules.toujours"))),
+                l.reel(a + "contenus.portee", 4, 512), noms(l.textes(a + "contenus.disparaissent")), noms(l.textes(a + "contenus.se-vident")));
+        if (allegement.distanceDeVue() == 1) {
+            throw new IllegalArgumentException("« allegement.distance-de-vue » : 0 pour ne pas y toucher, sinon 2 au moins");
+        }
+
         Flottant flottant = new Flottant(l.reel("objets.flottant.taille", 0.1, 4), l.reel("objets.flottant.rotation", 0, 8.5f),
                 l.entier("objets.flottant.pas", 2, 100));
         if (flottant.rotation() * flottant.pas() >= 175f) {
@@ -253,7 +293,7 @@ record Reglages(Joueurs joueurs, Suites suites, Objets objets, Tables tables, Co
 
         double max = Math.max(Math.max(lesTables.portee(), lesConteneurs.portee()), Math.max(crafter.portee(), spawner.portee()));
         max = Math.max(max, Math.max(Math.max(banniere.portee(), pupitre.portee()), Math.max(jukebox.portee(), notes.portee())));
-        return new Reglages(joueurs, suites, objets, lesTables, lesConteneurs, crafter, spawner, banniere, pupitre, jukebox, notes,
+        return new Reglages(joueurs, suites, allegement, objets, lesTables, lesConteneurs, crafter, spawner, banniere, pupitre, jukebox, notes,
                 new Etiquettes(l.entier("etiquettes.maximum-par-joueur", 0, 10000), l.couleur("etiquettes.fond"), l.bool("etiquettes.ombre"), orientation(l)),
                 l.entier("blocs.relecture", 20, 72000),
                 l.entier("blocs.verification", 1, 72000), Math.max(1, (int) Math.ceil(max / 16.0)));

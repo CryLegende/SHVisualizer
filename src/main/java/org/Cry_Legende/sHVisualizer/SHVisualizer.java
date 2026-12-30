@@ -28,6 +28,9 @@ public final class SHVisualizer extends JavaPlugin {
     private Moteur moteur;
     private Tables tables;
     private Blocs blocs;
+    /** Gardé sans son type : sa classe a besoin de packetevents, facultatif. */
+    private Object allegement;
+    private Avertissement avertissement;
     /** Pourquoi rien n'est affiché, quand le serveur n'expose pas ce qu'il faut ; null si tout va bien. */
     private String panne;
     /** L'expansion PlaceholderAPI, gardée sans son type : la classe n'existe pas sur un serveur sans PlaceholderAPI. */
@@ -77,6 +80,18 @@ public final class SHVisualizer extends JavaPlugin {
             getServer().getPluginManager().registerEvents(l, this);
         }
         Bukkit.getScheduler().runTaskTimer(this, moteur::avancer, 1L, 1L);
+        avertissement = new Avertissement(this);
+        getServer().getPluginManager().registerEvents(avertissement, this);
+        if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
+            Allegement a = new Allegement(this, moteur);
+            a.demarrer();
+            allegement = a;
+            for (Player p : getServer().getOnlinePlayers()) {
+                alleger(p, moteur.reduit(p));
+            }
+        } else {
+            getLogger().warning("packetevents absent : la section « allegement » de config.yml est sans effet.");
+        }
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             expansion = new Expansion(this);
             ((Expansion) expansion).register();
@@ -107,6 +122,12 @@ public final class SHVisualizer extends JavaPlugin {
         if (expansion != null) {
             ((Expansion) expansion).unregister();
         }
+        if (avertissement != null) {
+            avertissement.arreter();
+        }
+        if (allegement != null) {
+            ((Allegement) allegement).arreter();
+        }
         // les joueurs ne doivent garder aucune entité figée : tout est retiré chez eux avant l'arrêt
         if (tables != null) {
             tables.fermerTout();
@@ -136,6 +157,9 @@ public final class SHVisualizer extends JavaPlugin {
             if (moteur != null) {
                 blocs.recharger();
                 moteur.toutRevoir();
+                if (allegement != null) {
+                    ((Allegement) allegement).recharger();
+                }
             }
             t.envoyer(sender, "reload-ok");
         };
@@ -164,6 +188,10 @@ public final class SHVisualizer extends JavaPlugin {
                     "joueurs", Integer.toString(moteur.vues().size()), "coupes", Integer.toString(coupes));
             double[] cout = moteur.cout();
             t.envoyer(sender, "info-cout", "moyenne", String.format(Locale.FRENCH, "%.1f", cout[0]), "pire", String.format(Locale.FRENCH, "%.0f", cout[1]));
+            if (allegement != null) {
+                int[] n = ((Allegement) allegement).compte();
+                t.envoyer(sender, "info-alleges", "joueurs", Integer.toString(n[0]), "contenus", Integer.toString(n[1]));
+            }
             for (String[] poste : moteur.detail()) {
                 t.envoyer(sender, "info-poste", "poste", poste[0], "moyenne", poste[1], "pire", poste[2]);
             }
@@ -171,6 +199,22 @@ public final class SHVisualizer extends JavaPlugin {
                 t.envoyer(sender, "info-erreurs", "erreurs", Integer.toString(moteur.erreurs()));
             }
         });
+    }
+
+    /** Retire à ce joueur ce que règle la section « allegement », ou le lui rend. Fil principal. */
+    void alleger(Player p, boolean reduit) {
+        if (allegement != null) {
+            ((Allegement) allegement).regler(p, reduit, false);
+        }
+    }
+
+    /** Montre au joueur ce qu'il va perdre ; ses effets ne sont réduits que s'il confirme. */
+    void avertir(Player p) {
+        if (avertissement == null) {
+            regler(p, false);
+        } else {
+            avertissement.ouvrir(p);
+        }
     }
 
     /** Ce joueur voit-il les affichages en ce moment ? */
