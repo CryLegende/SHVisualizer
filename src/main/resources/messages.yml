@@ -38,7 +38,7 @@ avertissement:
   texte:
     - "&7&l« &6&lSkyHand &8&l»\n&fRéduire les effets visuels ?"
     - "&7Le jeu devient &abien plus fluide &7sur un petit ordinateur,\n&7mais il est &6beaucoup moins beau&7."
-    - "&7Vous ne verrez plus :\n&fles compagnons, les ailes et les particules des autres\n&fleurs titres, et leur armure au spawn\n&fles décorations animées et les scènes en plein écran\n&fles panneaux, têtes et bannières éloignés\n&fle paysage lointain"
+    - "&7Vous ne verrez plus :\n&fles compagnons, les ailes et les particules des autres\n&fleurs titres, leurs zones de BuildStick, leur armure au spawn\n&fles décorations animées et les scènes en plein écran\n&fles panneaux, têtes et bannières éloignés\n&fle paysage lointain"
     - "&7Vous pourrez tout remettre avec &e/visuels&7."
     - "&7Le jeu rame encore ? Dans ses options graphiques,\n&7choisissez le préréglage &eRapides&7."
   reduire: "&6Réduire les effets"
